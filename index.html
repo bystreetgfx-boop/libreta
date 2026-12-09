@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Mis deudas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: herramienta de dinero personal, clara y seria
+   IDEA una libreta de pagos: cada deuda es una fila de casillas, una por cuota, que se rellenan al pagar
+   PICTURE el bloque de filas por persona con sus cuotas como segmentos (pagado lleno, pendiente vacío)
+   COLOUR blanco, tinta #101418, amarillo #ffd84a solo tras la cifra que queda, verde para lo pagado, pizarra
+   TYPE Manrope 800 para cifras + Manrope
+   LAYOUT portátil: cifra y próximo pago arriba, debajo filas por persona y luego los meses; móvil: todo en una columna */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--soft:light-dark(#5b6670,#9aa6b1);--line:light-dark(#e3e7eb,#262e36);--panel:light-dark(#f5f7f9,#171d23);--yel:#ffd84a;--ok:light-dark(#1f8a4c,#44c07a);--okbg:light-dark(#e4f4ea,#173326);--warn:light-dark(#b3261e,#ff7a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0 0 18px;font-weight:800}
+h2{font-size:22px;letter-spacing:-.01em;margin:0 0 12px;font-weight:800}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.big{background:var(--yel);color:#101418;border-radius:14px;padding:20px 22px}
+.big .n{font-size:clamp(44px,7vw,72px);font-weight:800;line-height:1;letter-spacing:-.03em;white-space:nowrap}
+.big .s{font-size:15px;margin-top:6px}
+.bar{height:12px;border-radius:6px;background:rgba(16,20,24,.15);overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;background:#101418}
+.next{border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--panel)}
+.next .k{color:var(--soft);font-size:14px}
+.next .v{font-size:26px;font-weight:800;margin:2px 0 8px}
+.next ul{list-style:none;margin:0;padding:0;font-size:15px}
+.next li{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:120px minmax(0,1fr) 110px;gap:12px;align-items:center}
+.row .nm{font-weight:700;overflow-wrap:anywhere}
+.row .nm small{display:block;font-weight:400;color:var(--soft);font-size:13px}
+.segs{display:flex;gap:3px;height:28px}
+.seg{border-radius:5px;border:1.5px solid var(--ink);background:transparent;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--ink);overflow:hidden;white-space:nowrap}
+.seg.p{background:var(--ok);border-color:var(--ok);color:#fff}
+.row .rest{text-align:right;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row .rest.done{color:var(--ok)}
+.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.mes{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--bg)}
+.mes.hecho{background:var(--okbg);border-color:transparent}
+.mes h3{margin:0;font-size:17px;display:flex;justify-content:space-between;gap:8px}
+.mes .f{color:var(--soft);font-size:14px;margin-bottom:8px}
+.mes label{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);cursor:pointer;font-size:16px}
+.mes label span{flex:1}
+.mes label b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.mes input[type=checkbox]{width:22px;height:22px;accent-color:var(--ok);flex:none}
+.mes label.ok span,.mes label.ok b{text-decoration:line-through;color:var(--soft)}
+.tag{font-size:13px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--panel);white-space:nowrap}
+.tag.ok{background:var(--ok);color:#fff}.tag.late{background:var(--warn);color:#fff}
+.panel{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--panel)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}
+.form label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
+input[type=text],input[type=number],input[type=month]{font:16px Manrope,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+button{font:700 15px Manrope,sans-serif;padding:11px 16px;border-radius:8px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;min-height:44px}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.note{color:var(--soft);font-size:14px;margin-top:8px}
+.state{padding:18px;border-radius:12px;background:var(--panel);color:var(--soft)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:760px){.top,.grid2{grid-template-columns:1fr}.row{grid-template-columns:92px minmax(0,1fr) 78px;gap:8px}.seg{font-size:11px}}
+@media(max-width:420px){.seg span{display:none}}
+.llave{display:grid;gap:14px;max-width:560px}
+.fila{display:flex;gap:8px;flex-wrap:wrap}
+.fila input{flex:1 1 200px}
+</style>
+
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <h1>Mis deudas</h1>
+  <div id="estado" class="state">Cargando tus datos…</div>
+  <div id="llave" class="panel llave" hidden>
+    <p style="margin:0">Primera vez en este móvil u ordenador. Si ya tienes libreta, pega aquí tu enlace (o el código). Si no, crea una nueva.</p>
+    <form id="fCod" class="fila"><input type="text" id="codigo" placeholder="Pega tu enlace o código" autocomplete="off"><button type="submit">Abrir mi libreta</button></form>
+    <p class="note" id="codMsg"></p>
+    <button type="button" class="ghost" id="crear">Crear una libreta nueva</button>
+  </div>
+  <div id="app" hidden>
+    <div class="top">
+      <div class="big">
+        <div class="s">Te queda por pagar</div>
+        <div class="n" id="queda">—</div>
+        <div class="bar"><i id="barra" style="width:0"></i></div>
+        <div class="s" id="pagadoTxt"></div>
+      </div>
+      <div class="next">
+        <div class="k" id="nextK">Próximo pago</div>
+        <div class="v" id="nextV">—</div>
+        <ul id="nextL"></ul>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<div class="band" id="secPer" hidden><div class="wrap">
+  <h2>Por persona</h2>
+  <div class="rows" id="rows"></div>
+  <p class="note">Cada casilla es una cuota; en verde, las pagadas.</p>
+</div></div>
+
+<div class="band" id="secMes" hidden><div class="wrap">
+  <h2>Mes a mes</h2>
+  <div class="months" id="months"></div>
+</div></div>
+
+<div class="band" id="secAj" hidden><div class="wrap grid2">
+  <div class="panel">
+    <h2>Fechas</h2>
+    <form id="fAj" class="form">
+      <label>Mes del primer pago<input type="month" id="inicio" required></label>
+      <label>Día de cada mes<input type="number" id="dia" min="1" max="31" required></label>
+      <button type="submit">Guardar fechas</button>
+    </form>
+    <p class="note" id="ajMsg"></p>
+  </div>
+  <div class="panel">
+    <h2 id="fDeTit">Añadir o cambiar una deuda</h2>
+    <form id="fDe" class="form">
+      <label>Nombre<input type="text" id="dNom" required maxlength="40"></label>
+      <label>Cuotas por mes (€), separadas por comas<input type="text" id="dCuo" required placeholder="100, 100, 0, 50" inputmode="decimal"></label>
+      <button type="submit">Guardar deuda</button>
+      <button type="button" class="ghost" id="borrar">Borrar esta deuda</button>
+    </form>
+    <p class="note" id="deMsg">Con el mismo nombre se sobrescribe. Pon 0 en los meses sin pago.</p>
+  </div>
+</div></div>
+<div class="band" id="secEnl" hidden><div class="wrap panel">
+  <h2>Tu enlace</h2>
+  <div class="fila"><input type="text" id="enlace" readonly><button type="button" id="copiar">Copiar</button></div>
+  <p class="note">Con este enlace abres tu libreta en cualquier móvil u ordenador. Guárdalo (por ejemplo, mándatelo por WhatsApp a ti mismo). Quien lo tenga puede verla: no lo compartas.</p>
+</div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+{
+// Libreta de deudas (9 dic 2026). Sin Claude: web normal + Firebase (proyecto waxfest3, ruta libretas/<código>).
+// El código secreto va en el enlace (#k=...). Quien tenga el enlace ve y edita la libreta: no lo compartas.
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyA325DK8bI8e3qMfyEW3fgQj3Sxi93egTU",
+  authDomain: "waxfest3.firebaseapp.com",
+  databaseURL: "https://waxfest3-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "waxfest3",
+  storageBucket: "waxfest3.firebasestorage.app",
+  messagingSenderId: "90011499327",
+  appId: "1:90011499327:web:ac20c3479e4a1fa178718a"
+};
+const $ = id => document.getElementById(id);
+const eur = n => (Math.round(n*100)/100).toLocaleString('es-ES',{minimumFractionDigits:0,maximumFractionDigits:2,useGrouping:'always'}) + ' €';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+let ref = null, deudas = [], pagos = {}, aj = null, cargado = false;
+
+const leerClave = () => { const m = location.hash.match(/k=([A-Za-z0-9]{24,64})/); if (m) return m[1]; try { return localStorage.getItem('libreta_k'); } catch(e) { return null; } };
+const nuevaClave = () => { const a = new Uint8Array(24); crypto.getRandomValues(a); const c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'; return [...a].map(x => c[x % c.length]).join('') + Date.now().toString(36); };
+function usarClave(k){
+  try { localStorage.setItem('libreta_k', k); } catch(e) {}
+  if (!location.hash.includes(k)) history.replaceState(null, '', '#k=' + k);
+  $('enlace').value = location.href;
+}
+
+function fechaMes(k){
+  if(!aj || !aj.inicio || !aj.dia) return null;
+  const [y,m] = aj.inicio.split('-').map(Number);
+  const d = new Date(y, m-1+(k-1), 1);
+  const ult = new Date(d.getFullYear(), d.getMonth()+1, 0).getDate();
+  d.setDate(Math.min(aj.dia, ult));
+  return d;
+}
+const fTxt = d => d ? `${d.getDate()} de ${MESES[d.getMonth()]} ${d.getFullYear()}` : null;
+const clave = (id,k) => `${id}--${k}`;
+
+function render(){
+  if(!cargado) return;
+  $('estado').hidden = true; $('llave').hidden = true;
+  ['app','secPer','secMes','secAj','secEnl'].forEach(i => $(i).hidden = false);
+  if(!deudas.length){ $('estado').hidden=false; $('estado').textContent='Aún no hay deudas guardadas. Añade la primera abajo.'; }
+  const nMeses = Math.max(0, ...deudas.map(d => d.cuotas.length));
+  let total=0, pagado=0;
+  deudas.forEach(d => d.cuotas.forEach((c,i) => { total+=c; if(pagos[clave(d.id,i+1)]) pagado+=c; }));
+  $('queda').textContent = eur(total-pagado);
+  $('barra').style.width = total ? (pagado/total*100).toFixed(1)+'%' : '0';
+  $('pagadoTxt').textContent = `Pagado ${eur(pagado)} de ${eur(total)}`;
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  let prox = null;
+  for(let k=1;k<=nMeses;k++){
+    const pend = deudas.filter(d => (d.cuotas[k-1]||0)>0 && !pagos[clave(d.id,k)]);
+    if(pend.length){ prox = {k,pend}; break; }
+  }
+  if(!prox){ $('nextK').textContent='Próximo pago'; $('nextV').textContent= total ? '¡Todo pagado! 🎉' : '—'; $('nextV').style.color=''; $('nextL').innerHTML=''; }
+  else{
+    const f = fechaMes(prox.k), suma = prox.pend.reduce((s,d)=>s+d.cuotas[prox.k-1],0);
+    const tarde = f && f < hoy;
+    $('nextK').textContent = `Mes ${prox.k}` + (f ? ` · ${fTxt(f)}` : '') + (tarde ? ' · con retraso' : '');
+    $('nextV').textContent = eur(suma);
+    $('nextV').style.color = tarde ? 'var(--warn)' : '';
+    $('nextL').innerHTML = prox.pend.map(d => `<li><span>${esc(d.nombre)}</span><b>${eur(d.cuotas[prox.k-1])}</b></li>`).join('');
+  }
+  $('rows').innerHTML = deudas.map(d => {
+    const t = d.cuotas.reduce((s,c)=>s+c,0);
+    const p = d.cuotas.reduce((s,c,i)=>s+(pagos[clave(d.id,i+1)]?c:0),0);
+    const segs = d.cuotas.map((c,i) => c>0 ? `<div class="seg ${pagos[clave(d.id,i+1)]?'p':''}" style="flex:${c}" title="Mes ${i+1}: ${eur(c)}"><span>${eur(c)}</span></div>` : '').join('');
+    return `<div class="row"><div class="nm" data-id="${esc(d.id)}">${esc(d.nombre)}<small>${eur(t)}</small></div><div class="segs">${segs}</div><div class="rest ${t-p<=0?'done':''}">${t-p<=0?'Saldado':'Quedan '+eur(t-p)}</div></div>`;
+  }).join('');
+  let html='';
+  for(let k=1;k<=nMeses;k++){
+    const items = deudas.filter(d => (d.cuotas[k-1]||0)>0);
+    const suma = items.reduce((s,d)=>s+d.cuotas[k-1],0);
+    const hechos = items.filter(d => pagos[clave(d.id,k)]);
+    const todo = hechos.length===items.length;
+    const f = fechaMes(k), tarde = !todo && f && f<hoy;
+    html += `<div class="mes ${todo?'hecho':''}"><h3><span>Mes ${k} · ${eur(suma)}</span><span class="tag ${todo?'ok':tarde?'late':''}">${todo?'Pagado':tarde?'Atrasado':hechos.length+'/'+items.length}</span></h3>
+      <div class="f">${f?fTxt(f):'Pon la fecha de inicio abajo'}</div>
+      ${items.map(d => { const kk=clave(d.id,k), ok=!!pagos[kk]; return `<label class="${ok?'ok':''}"><input type="checkbox" data-k="${esc(kk)}" ${ok?'checked':''}><span>${esc(d.nombre)}</span><b>${eur(d.cuotas[k-1])}</b></label>`; }).join('')}</div>`;
+  }
+  $('months').innerHTML = html;
+  if(aj){ if(document.activeElement!==$('inicio')) $('inicio').value = aj.inicio||''; if(document.activeElement!==$('dia')) $('dia').value = aj.dia||''; }
+}
+
+function aviso(t){ $('estado').hidden=false; $('estado').textContent=t; }
+
+$('months').addEventListener('change', async e => {
+  const cb = e.target.closest('input[type=checkbox]'); if(!cb||!ref) return;
+  const k = cb.dataset.k; cb.disabled = true;
+  try{ await ref.child('pagos/'+k).set(cb.checked ? {pagado:true, fecha:new Date().toISOString().slice(0,10)} : null); }
+  catch(err){ cb.checked=!cb.checked; aviso('No se pudo guardar. Revisa la conexión.'); }
+  cb.disabled = false;
+});
+$('fAj').addEventListener('submit', async e => {
+  e.preventDefault(); if(!ref) return;
+  try{ await ref.child('ajustes').set({inicio:$('inicio').value, dia:Number($('dia').value)}); $('ajMsg').textContent='Fechas guardadas.'; }
+  catch(err){ $('ajMsg').textContent='No se pudo guardar.'; }
+});
+$('fDe').addEventListener('submit', async e => {
+  e.preventDefault(); if(!ref) return;
+  const nombre = $('dNom').value.trim();
+  const cuotas = $('dCuo').value.split(',').map(s => Number(s.trim()));
+  if(!nombre || !cuotas.length || cuotas.some(n => !isFinite(n) || n<0)){ $('deMsg').textContent='Revisa las cuotas: solo números separados por comas (decimales con punto).'; return; }
+  const id = nombre.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'deuda';
+  const prev = deudas.find(d => d.id===id);
+  try{
+    await ref.child('deudas/'+id).set({nombre, cuotas, orden: prev ? prev.orden : (Math.max(0,...deudas.map(d=>d.orden||0))+1)});
+    $('deMsg').textContent = `${nombre}: guardado (${eur(cuotas.reduce((s,c)=>s+c,0))}).`; $('fDe').reset();
+  }catch(err){ $('deMsg').textContent='No se pudo guardar.'; }
+});
+$('borrar').addEventListener('click', async () => {
+  const id = $('dNom').dataset.id; const d = deudas.find(x => x.id===id);
+  if(!d || !ref) { $('deMsg').textContent='Toca primero el nombre de una persona en «Por persona».'; return; }
+  if($('borrar').dataset.ok !== id){ $('borrar').dataset.ok = id; $('borrar').textContent = `¿Seguro? Borrar ${d.nombre}`; return; }
+  const upd = {['deudas/'+id]: null}; d.cuotas.forEach((c,i) => upd['pagos/'+clave(id,i+1)] = null);
+  try{ await ref.update(upd); $('deMsg').textContent = `${d.nombre} borrado.`; $('fDe').reset(); }catch(err){ $('deMsg').textContent='No se pudo borrar.'; }
+  $('borrar').dataset.ok=''; $('borrar').textContent='Borrar esta deuda';
+});
+$('rows').addEventListener('click', e => {
+  const nm = e.target.closest('.nm'); if(!nm) return;
+  const d = deudas.find(x => x.id === nm.dataset.id); if(!d) return;
+  $('dNom').value = d.nombre; $('dNom').dataset.id = d.id; $('dCuo').value = d.cuotas.join(', ');
+  $('borrar').dataset.ok=''; $('borrar').textContent='Borrar esta deuda';
+  $('dNom').scrollIntoView({behavior:'smooth',block:'center'});
+});
+$('copiar').addEventListener('click', async () => {
+  try{ await navigator.clipboard.writeText($('enlace').value); $('copiar').textContent='Copiado'; }
+  catch(e){ $('enlace').select(); $('copiar').textContent='Selecciónalo y cópialo'; }
+});
+$('crear').addEventListener('click', () => { abrir(nuevaClave()); });
+$('fCod').addEventListener('submit', e => {
+  e.preventDefault(); const v = $('codigo').value.trim(); const m = v.match(/([A-Za-z0-9]{24,64})\s*$/);
+  if(!m){ $('codMsg').textContent='Ese enlace o código no vale. Pega el enlace entero.'; return; }
+  abrir(m[1]);
+});
+
+function abrir(k){
+  usarClave(k); $('llave').hidden = true; aviso('Cargando tus datos…');
+  const t = setTimeout(() => { if(!cargado) aviso('No llego a los datos. Revisa internet.'); }, 12000);
+  ref = firebase.database().ref('libretas/' + k);
+  ref.on('value', s => {
+    const v = s.val() || {};
+    deudas = Object.entries(v.deudas || {}).map(([id,d]) => ({id, nombre:d.nombre, orden:d.orden||0, cuotas:(d.cuotas||[]).map(Number)})).sort((a,b)=>a.orden-b.orden);
+    pagos = {}; Object.entries(v.pagos || {}).forEach(([id,p]) => { if(p && p.pagado) pagos[id]=true; });
+    aj = v.ajustes || null; cargado = true; clearTimeout(t); render();
+  }, err => { clearTimeout(t); aviso('Sin permiso para leer la libreta: ' + err.code); });
+}
+
+try{
+  firebase.initializeApp(FIREBASE_CONFIG);
+  firebase.auth().onAuthStateChanged(u => {
+    if(!u || ref) return;
+    const k = leerClave();
+    if(k) abrir(k); else { $('estado').hidden = true; $('llave').hidden = false; }
+  });
+  firebase.auth().signInAnonymously().catch(e => aviso('No se pudo conectar: ' + e.code));
+}catch(e){ aviso('No se pudo cargar. Revisa internet y recarga.'); }
+window.addEventListener('hashchange', () => { const k = leerClave(); if(k && ref && !ref.toString().endsWith(k)) location.reload(); });
+}
+</script>
+</body>
+</html>
