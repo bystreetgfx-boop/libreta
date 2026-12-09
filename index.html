@@ -6,76 +6,93 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Mis deudas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: herramienta de dinero personal, clara y seria
-   IDEA una libreta de pagos: cada deuda es una fila de casillas, una por cuota, que se rellenan al pagar
-   PICTURE el bloque de filas por persona con sus cuotas como segmentos (pagado lleno, pendiente vacío)
-   COLOUR blanco, tinta #101418, amarillo #ffd84a solo tras la cifra que queda, verde para lo pagado, pizarra
-   TYPE Manrope 800 para cifras + Manrope
-   LAYOUT portátil: cifra y próximo pago arriba, debajo filas por persona y luego los meses; móvil: todo en una columna */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--soft:light-dark(#5b6670,#9aa6b1);--line:light-dark(#e3e7eb,#262e36);--panel:light-dark(#f5f7f9,#171d23);--yel:#ffd84a;--ok:light-dark(#1f8a4c,#44c07a);--okbg:light-dark(#e4f4ea,#173326);--warn:light-dark(#b3261e,#ff7a70)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE everyday, solemne y cálido: la estética del fondo de pantalla de Pablo (noche, oro, atardecer)
+   IDEA una libreta de pagos dorada sobre cielo nocturno: cada cuota es una pieza de oro que se enciende al pagar
+   PICTURE el atardecer con columnas arriba, la cifra que queda en oro sobre él
+   COLOUR noche #0d0905, tierra #1a120a, oro #e6bf72, oro vivo #ffd88a, crema #f3e6cc
+   TYPE Cinzel (títulos en versalitas espaciadas) + Cormorant Garamond (texto)
+   LAYOUT portátil: banda de atardecer con cifra y próximo pago, debajo personas y meses; móvil: todo en una columna */
+:root{color-scheme:dark;--bg:#0d0905;--bg2:#1a120a;--ink:#f3e6cc;--soft:#c9b48f;--gold:#e6bf72;--gold2:#ffd88a;--line:rgba(230,191,114,.28);--glass:rgba(26,18,10,.62);--ok:#e6bf72;--warn:#ff8a6a}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;margin:0}
-.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:19px/1.5 "Cormorant Garamond",Georgia,serif;overflow-x:clip;background:radial-gradient(120% 60% at 50% 0%,#3a2510 0%,#1a120a 45%,#0d0905 100%) fixed,var(--bg)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(1.5px 1.5px at 12% 18%,#ffd88a,transparent),radial-gradient(1px 1px at 78% 12%,#ffd88a,transparent),radial-gradient(2px 2px at 88% 42%,#e6bf72,transparent),radial-gradient(1px 1px at 6% 64%,#ffd88a,transparent),radial-gradient(1.5px 1.5px at 60% 78%,#e6bf72,transparent),radial-gradient(1px 1px at 32% 90%,#ffd88a,transparent);opacity:.7}
+.band{position:relative;padding-block:clamp(18px,3vw,36px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1100px;margin:0 auto}
-h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0 0 18px;font-weight:800}
-h2{font-size:22px;letter-spacing:-.01em;margin:0 0 12px;font-weight:800}
-.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:stretch}
-.big{background:var(--yel);color:#101418;border-radius:14px;padding:20px 22px}
-.big .n{font-size:clamp(44px,7vw,72px);font-weight:800;line-height:1;letter-spacing:-.03em;white-space:nowrap}
-.big .s{font-size:15px;margin-top:6px}
-.bar{height:12px;border-radius:6px;background:rgba(16,20,24,.15);overflow:hidden;margin-top:14px}
-.bar i{display:block;height:100%;background:#101418}
-.next{border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--panel)}
-.next .k{color:var(--soft);font-size:14px}
-.next .v{font-size:26px;font-weight:800;margin:2px 0 8px}
-.next ul{list-style:none;margin:0;padding:0;font-size:15px}
-.next li{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
-.rows{display:grid;gap:10px}
-.row{display:grid;grid-template-columns:120px minmax(0,1fr) 110px;gap:12px;align-items:center}
-.row .nm{font-weight:700;overflow-wrap:anywhere}
-.row .nm small{display:block;font-weight:400;color:var(--soft);font-size:13px}
-.segs{display:flex;gap:3px;height:28px}
-.seg{border-radius:5px;border:1.5px solid var(--ink);background:transparent;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--ink);overflow:hidden;white-space:nowrap}
-.seg.p{background:var(--ok);border-color:var(--ok);color:#fff}
-.row .rest{text-align:right;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
-.row .rest.done{color:var(--ok)}
-.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
-.mes{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--bg)}
-.mes.hecho{background:var(--okbg);border-color:transparent}
-.mes h3{margin:0;font-size:17px;display:flex;justify-content:space-between;gap:8px}
-.mes .f{color:var(--soft);font-size:14px;margin-bottom:8px}
-.mes label{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);cursor:pointer;font-size:16px}
+.hero{margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:28px;background:linear-gradient(180deg,rgba(13,9,5,.15) 0%,rgba(13,9,5,.35) 55%,var(--bg) 100%),url(atardecer.jpg) center 40%/cover no-repeat}
+.corona{display:block;margin:0 auto 6px;width:54px;height:40px;filter:drop-shadow(0 0 14px rgba(255,216,138,.8))}
+h1{font:600 clamp(26px,4.4vw,40px)/1.1 Cinzel,serif;letter-spacing:.22em;text-align:center;margin:0;color:var(--gold2);text-shadow:0 2px 18px rgba(0,0,0,.6)}
+.orn{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--gold);margin:10px auto 6px;max-width:420px}
+.orn::before,.orn::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.lema{text-align:center;font-style:italic;color:var(--ink);margin:0 0 22px;text-shadow:0 1px 10px rgba(0,0,0,.8)}
+h2{font:600 18px/1.2 Cinzel,serif;letter-spacing:.2em;color:var(--gold);margin:0 0 16px;display:flex;align-items:center;gap:14px}
+h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gold),transparent)}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:stretch}
+.big,.next,.panel,.mes,.state{background:var(--glass);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,216,138,.15)}
+.big{padding:20px 22px;text-align:center;display:flex;flex-direction:column;justify-content:center}
+.big .s{font-size:17px;color:var(--soft)}
+.big .n{font:600 clamp(46px,8vw,76px)/1 Cinzel,serif;color:var(--gold2);white-space:nowrap;margin:6px 0 2px;text-shadow:0 0 28px rgba(255,216,138,.45)}
+.bar{height:10px;border-radius:6px;background:rgba(230,191,114,.15);overflow:hidden;margin:14px 0 8px;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#b8862f,var(--gold2))}
+.next{padding:18px 20px}
+.next .k{color:var(--soft);font-size:17px}
+.next .v{font:600 30px/1.1 Cinzel,serif;color:var(--gold2);margin:4px 0 10px}
+.next ul{list-style:none;margin:0;padding:0}
+.next li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid rgba(230,191,114,.12)}
+.rows{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:120px minmax(0,1fr) 120px;gap:12px;align-items:center}
+.row .nm{font-weight:600;font-size:20px;cursor:pointer;overflow-wrap:anywhere}
+.row .nm small{display:block;font-weight:400;color:var(--soft);font-size:15px}
+.segs{display:flex;gap:4px;height:30px}
+.seg{border-radius:7px;border:1px solid var(--line);background:rgba(230,191,114,.06);display:flex;align-items:center;justify-content:center;font:600 12px Cinzel,serif;color:var(--soft);overflow:hidden;white-space:nowrap}
+.seg.p{background:linear-gradient(180deg,var(--gold2),#c8953d);border-color:var(--gold2);color:#2a1a08;box-shadow:0 0 12px rgba(255,216,138,.45)}
+.row .rest{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row .rest.done{color:var(--gold2);font-family:Cinzel,serif;letter-spacing:.08em}
+.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.mes{padding:14px 16px}
+.mes.hecho{border-color:var(--gold);box-shadow:0 0 22px rgba(230,191,114,.25),inset 0 1px 0 rgba(255,216,138,.2)}
+.mes h3{margin:0;font:600 16px/1.3 Cinzel,serif;letter-spacing:.08em;color:var(--gold2);display:flex;justify-content:space-between;gap:8px;align-items:center}
+.mes .f{color:var(--soft);font-style:italic;margin-bottom:6px}
+.mes label{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid rgba(230,191,114,.14);cursor:pointer}
 .mes label span{flex:1}
-.mes label b{white-space:nowrap;font-variant-numeric:tabular-nums}
-.mes input[type=checkbox]{width:22px;height:22px;accent-color:var(--ok);flex:none}
-.mes label.ok span,.mes label.ok b{text-decoration:line-through;color:var(--soft)}
-.tag{font-size:13px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--panel);white-space:nowrap}
-.tag.ok{background:var(--ok);color:#fff}.tag.late{background:var(--warn);color:#fff}
-.panel{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--panel)}
+.mes label b{white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
+.mes input[type=checkbox]{appearance:none;-webkit-appearance:none;width:24px;height:24px;flex:none;border:1.5px solid var(--gold);border-radius:6px;display:grid;place-content:center;cursor:pointer;background:transparent;margin:0}
+.mes input[type=checkbox]:checked{background:linear-gradient(180deg,var(--gold2),#c8953d);box-shadow:0 0 10px rgba(255,216,138,.6)}
+.mes input[type=checkbox]:checked::after{content:"";width:6px;height:12px;border:solid #2a1a08;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.mes label.ok span,.mes label.ok b{text-decoration:line-through;color:var(--soft);text-decoration-color:var(--gold)}
+.tag{font:600 12px Cinzel,serif;letter-spacing:.06em;padding:3px 9px;border-radius:10px;border:1px solid var(--line);color:var(--soft);white-space:nowrap}
+.tag.ok{background:var(--gold);color:#2a1a08;border-color:var(--gold)}.tag.late{background:var(--warn);color:#2a0d05;border-color:var(--warn)}
+.panel{padding:18px}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}
-.form label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
-input[type=text],input[type=number],input[type=month]{font:16px Manrope,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
-button{font:700 15px Manrope,sans-serif;padding:11px 16px;border-radius:8px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;min-height:44px}
-button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
-button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
-.note{color:var(--soft);font-size:14px;margin-top:8px}
-.state{padding:18px;border-radius:12px;background:var(--panel);color:var(--soft)}
+.form label{display:grid;gap:4px;color:var(--soft);font-size:17px}
+input[type=text],input[type=number],input[type=month]{font:18px "Cormorant Garamond",Georgia,serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(13,9,5,.6);color:var(--ink);width:100%}
+input[type=month]::-webkit-calendar-picker-indicator{filter:invert(.8) sepia(1) saturate(3)}
+button{font:600 14px Cinzel,serif;letter-spacing:.1em;padding:12px 18px;border-radius:12px;border:1px solid var(--gold);background:linear-gradient(180deg,var(--gold2),#c8953d);color:#2a1a08;cursor:pointer;min-height:46px}
+button.ghost{background:transparent;color:var(--gold)}
+button:hover{filter:brightness(1.08)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.note{color:var(--soft);font-size:16px;margin-top:8px;font-style:italic}
+.state{padding:16px 18px;color:var(--soft);font-style:italic;text-align:center;margin-bottom:14px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
-@media(max-width:760px){.top,.grid2{grid-template-columns:1fr}.row{grid-template-columns:92px minmax(0,1fr) 78px;gap:8px}.seg{font-size:11px}}
-@media(max-width:420px){.seg span{display:none}}
-.llave{display:grid;gap:14px;max-width:560px}
+.llave{display:grid;gap:14px;max-width:560px;margin:0 auto 14px}
 .fila{display:flex;gap:8px;flex-wrap:wrap}
 .fila input{flex:1 1 200px}
+.pie{text-align:center;font-style:italic;color:var(--soft);padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
+@media(max-width:760px){.top,.grid2{grid-template-columns:1fr}.row{grid-template-columns:96px minmax(0,1fr) 92px;gap:8px}.row .nm{font-size:18px}.seg{font-size:10px}}
+@media(max-width:420px){.seg span{display:none}}
+@media(prefers-reduced-motion:no-preference){.corona{animation:brillo 4s ease-in-out infinite}@keyframes brillo{50%{filter:drop-shadow(0 0 22px rgba(255,216,138,1))}}}
 </style>
 
 </head>
 <body>
-<div class="band"><div class="wrap">
+<header class="band hero"><div class="wrap">
+  <svg class="corona" viewBox="0 0 54 40" aria-hidden="true"><path d="M4 34 L8 10 L18 22 L27 4 L36 22 L46 10 L50 34 Z" fill="#ffd88a" stroke="#b8862f" stroke-width="1.5" stroke-linejoin="round"/><rect x="4" y="33" width="46" height="5" rx="1.5" fill="#e6bf72"/><circle cx="27" cy="4" r="2.5" fill="#fff3cf"/><circle cx="8" cy="10" r="2" fill="#fff3cf"/><circle cx="46" cy="10" r="2" fill="#fff3cf"/></svg>
   <h1>Mis deudas</h1>
+  <div class="orn">◆</div>
+  <p class="lema">Yo creo, yo trabajo, yo consigo</p>
   <div id="estado" class="state">Cargando tus datos…</div>
   <div id="llave" class="panel llave" hidden>
     <p style="margin:0">Primera vez en este móvil u ordenador. Si ya tienes libreta, pega aquí tu enlace (o el código). Si no, crea una nueva.</p>
@@ -98,7 +115,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-of
       </div>
     </div>
   </div>
-</div></div>
+</div></header>
 
 <div class="band" id="secPer" hidden><div class="wrap">
   <h2>Por persona</h2>
@@ -138,6 +155,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-of
   <p class="note">Con este enlace abres tu libreta en cualquier móvil u ordenador. Guárdalo (por ejemplo, mándatelo por WhatsApp a ti mismo). Quien lo tenga puede verla: no lo compartas.</p>
 </div></div>
 
+<p class="pie">Gracias, Dios, por tanto</p>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -196,7 +214,7 @@ function render(){
     const pend = deudas.filter(d => (d.cuotas[k-1]||0)>0 && !pagos[clave(d.id,k)]);
     if(pend.length){ prox = {k,pend}; break; }
   }
-  if(!prox){ $('nextK').textContent='Próximo pago'; $('nextV').textContent= total ? '¡Todo pagado! 🎉' : '—'; $('nextV').style.color=''; $('nextL').innerHTML=''; }
+  if(!prox){ $('nextK').textContent='Próximo pago'; $('nextV').textContent= total ? '¡Todo pagado!' : '—'; $('nextV').style.color=''; $('nextL').innerHTML=''; }
   else{
     const f = fechaMes(prox.k), suma = prox.pend.reduce((s,d)=>s+d.cuotas[prox.k-1],0);
     const tarde = f && f < hoy;
@@ -299,7 +317,7 @@ try{
   });
   firebase.auth().signInAnonymously().catch(e => aviso('No se pudo conectar: ' + e.code));
 }catch(e){ aviso('No se pudo cargar. Revisa internet y recarga.'); }
-window.addEventListener('hashchange', () => { const k = leerClave(); if(k && ref && !ref.toString().endsWith(k)) location.reload(); });
+window.addEventListener('hashchange', () => { const k = leerClave(); if(!k) return; if(!ref){ if(firebase.auth().currentUser) abrir(k); } else if(!ref.toString().endsWith(k)) location.reload(); });
 }
 </script>
 </body>
