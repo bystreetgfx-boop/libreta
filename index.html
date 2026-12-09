@@ -125,7 +125,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold2);outline-
 <div class="band" id="secPer" hidden><div class="wrap">
   <h2>Por persona</h2>
   <div class="rows" id="rows"></div>
-  <p class="note">Cada casilla es una cuota; en verde, las pagadas.</p>
+  <p class="note">Cada pieza es una cuota; en dorado, las pagadas. Toca un nombre para cambiarlo o borrarlo.</p>
 </div></div>
 
 <div class="band" id="secMes" hidden><div class="wrap">
@@ -148,7 +148,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold2);outline-
     <h2 id="fDeTit">Añadir o cambiar una deuda</h2>
     <form id="fDe" class="form">
       <label>Nombre<input type="text" id="dNom" required maxlength="40"></label>
-      <label>Cuotas por mes (€), separadas por comas<input type="text" id="dCuo" required placeholder="100, 100, 0, 50" inputmode="decimal"></label>
+      <label>Cuotas por mes (€), separadas por comas<input type="text" id="dCuo" required placeholder="100, 97,50, 0, 50" inputmode="decimal"></label>
       <button type="submit">Guardar deuda</button>
       <button type="button" class="ghost" id="borrar">Borrar esta deuda</button>
     </form>
@@ -280,6 +280,7 @@ $('months').addEventListener('click', e => {
   };
   box.children[1].addEventListener('click', guardar);
   box.children[2].addEventListener('click', fin);
+  box.addEventListener('focusout', () => setTimeout(() => { if(box.isConnected && !box.contains(document.activeElement) && !inp.disabled) fin(); }, 250));
   inp.addEventListener('keydown', ev => { if(ev.key==='Enter'){ ev.preventDefault(); guardar(); } if(ev.key==='Escape') fin(); });
 });
 $('fAj').addEventListener('submit', async e => {
@@ -290,13 +291,15 @@ $('fAj').addEventListener('submit', async e => {
 $('fDe').addEventListener('submit', async e => {
   e.preventDefault(); if(!ref) return;
   const nombre = $('dNom').value.trim();
-  const cuotas = $('dCuo').value.split(',').map(s => Number(s.trim()));
-  if(!nombre || !cuotas.length || cuotas.some(n => !isFinite(n) || n<0)){ $('deMsg').textContent='Revisa las cuotas: solo números separados por comas (decimales con punto).'; return; }
-  const id = nombre.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'deuda';
+  const cuotas = $('dCuo').value.replace(/(\d),(\d{1,2})(?!\d)/g,'$1.$2').split(/[;,\s]+/).filter(x => x !== '').map(Number);
+  if(!nombre || !cuotas.length || cuotas.some(n => !isFinite(n) || n<0)){ $('deMsg').textContent='Revisa las cuotas: números separados por comas, por ejemplo 100, 97,50, 0'; return; }
+  const id0 = nombre.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'deuda';
+  const sel = $('dNom').dataset.id && deudas.find(d => d.id===$('dNom').dataset.id);
+  const id = sel ? sel.id : id0;
   const prev = deudas.find(d => d.id===id);
   try{
     await ref.child('deudas/'+id).set({nombre, cuotas, orden: prev ? prev.orden : (Math.max(0,...deudas.map(d=>d.orden||0))+1)});
-    $('deMsg').textContent = `${nombre}: guardado (${eur(cuotas.reduce((s,c)=>s+c,0))}).`; $('fDe').reset();
+    $('deMsg').textContent = `${nombre}: guardado (${eur(cuotas.reduce((s,c)=>s+c,0))}).`; limpiarForm();
   }catch(err){ $('deMsg').textContent='No se pudo guardar.'; }
 });
 $('borrar').addEventListener('click', async () => {
@@ -304,13 +307,14 @@ $('borrar').addEventListener('click', async () => {
   if(!d || !ref) { $('deMsg').textContent='Toca primero el nombre de una persona en «Por persona».'; return; }
   if($('borrar').dataset.ok !== id){ $('borrar').dataset.ok = id; $('borrar').textContent = `¿Seguro? Borrar ${d.nombre}`; return; }
   const upd = {['deudas/'+id]: null}; d.cuotas.forEach((c,i) => upd['pagos/'+clave(id,i+1)] = null);
-  try{ await ref.update(upd); $('deMsg').textContent = `${d.nombre} borrado.`; $('fDe').reset(); }catch(err){ $('deMsg').textContent='No se pudo borrar.'; }
+  try{ await ref.update(upd); $('deMsg').textContent = `${d.nombre} borrado.`; limpiarForm(); }catch(err){ $('deMsg').textContent='No se pudo borrar.'; }
   $('borrar').dataset.ok=''; $('borrar').textContent='Borrar esta deuda';
 });
+function limpiarForm(){ $('fDe').reset(); delete $('dNom').dataset.id; $('fDeTit').textContent='Añadir o cambiar una deuda'; }
 $('rows').addEventListener('click', e => {
   const nm = e.target.closest('.nm'); if(!nm) return;
   const d = deudas.find(x => x.id === nm.dataset.id); if(!d) return;
-  $('dNom').value = d.nombre; $('dNom').dataset.id = d.id; $('dCuo').value = d.cuotas.join(', ');
+  $('dNom').value = d.nombre; $('dNom').dataset.id = d.id; $('fDeTit').textContent = 'Cambiar: ' + d.nombre; $('dCuo').value = d.cuotas.join(', ');
   $('borrar').dataset.ok=''; $('borrar').textContent='Borrar esta deuda';
   $('dNom').scrollIntoView({behavior:'smooth',block:'center'});
 });
