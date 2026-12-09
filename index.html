@@ -56,13 +56,18 @@ h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--go
 .mes.hecho{border-color:var(--gold);box-shadow:0 0 22px rgba(230,191,114,.25),inset 0 1px 0 rgba(255,216,138,.2)}
 .mes h3{margin:0;font:600 16px/1.3 Cinzel,serif;letter-spacing:.08em;color:var(--gold2);display:flex;justify-content:space-between;gap:8px;align-items:center}
 .mes .f{color:var(--soft);font-style:italic;margin-bottom:6px}
-.mes label{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid rgba(230,191,114,.14);cursor:pointer}
+.mes .lin{display:flex;align-items:center;gap:8px;border-top:1px solid rgba(230,191,114,.14)}
+.mes label{display:flex;flex:1;align-items:center;gap:12px;padding:8px 0;cursor:pointer}
 .mes label span{flex:1}
-.mes label b{white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
 .mes input[type=checkbox]{appearance:none;-webkit-appearance:none;width:24px;height:24px;flex:none;border:1.5px solid var(--gold);border-radius:6px;display:grid;place-content:center;cursor:pointer;background:transparent;margin:0}
 .mes input[type=checkbox]:checked{background:linear-gradient(180deg,var(--gold2),#c8953d);box-shadow:0 0 10px rgba(255,216,138,.6)}
 .mes input[type=checkbox]:checked::after{content:"";width:6px;height:12px;border:solid #2a1a08;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
-.mes label.ok span,.mes label.ok b{text-decoration:line-through;color:var(--soft);text-decoration-color:var(--gold)}
+.mes .lin.ok span,.mes .lin.ok .amt{text-decoration:line-through;color:var(--soft);text-decoration-color:var(--gold)}
+.amt{background:none;border:0;border-bottom:1px dashed var(--line);border-radius:0;color:var(--ink);font:600 19px "Cormorant Garamond",Georgia,serif;letter-spacing:0;padding:6px 2px;min-height:40px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.amt:hover{filter:none;color:var(--gold2);border-bottom-color:var(--gold)}
+.amt-ed{display:flex;flex:none;align-items:center;gap:6px}
+.mes .amt-ed input[type=number]{width:96px;padding:6px 8px;font-size:18px}
+.amt-ed button{min-height:38px;padding:6px 10px;font-size:13px}
 .tag{font:600 12px Cinzel,serif;letter-spacing:.06em;padding:3px 9px;border-radius:10px;border:1px solid var(--line);color:var(--soft);white-space:nowrap}
 .tag.ok{background:var(--gold);color:#2a1a08;border-color:var(--gold)}.tag.late{background:var(--warn);color:#2a0d05;border-color:var(--warn)}
 .panel{padding:18px}
@@ -125,6 +130,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold2);outline-
 
 <div class="band" id="secMes" hidden><div class="wrap">
   <h2>Mes a mes</h2>
+  <p class="note" style="margin-top:-6px">Toca un importe para cambiarlo.</p>
   <div class="months" id="months"></div>
 </div></div>
 
@@ -198,7 +204,7 @@ const fTxt = d => d ? `${d.getDate()} de ${MESES[d.getMonth()]} ${d.getFullYear(
 const clave = (id,k) => `${id}--${k}`;
 
 function render(){
-  if(!cargado) return;
+  if(!cargado || editando) return;
   $('estado').hidden = true; $('llave').hidden = true;
   ['app','secPer','secMes','secAj','secEnl'].forEach(i => $(i).hidden = false);
   if(!deudas.length){ $('estado').hidden=false; $('estado').textContent='Aún no hay deudas guardadas. Añade la primera abajo.'; }
@@ -238,7 +244,7 @@ function render(){
     const f = fechaMes(k), tarde = !todo && f && f<hoy;
     html += `<div class="mes ${todo?'hecho':''}"><h3><span>Mes ${k} · ${eur(suma)}</span><span class="tag ${todo?'ok':tarde?'late':''}">${todo?'Pagado':tarde?'Atrasado':hechos.length+'/'+items.length}</span></h3>
       <div class="f">${f?fTxt(f):'Pon la fecha de inicio abajo'}</div>
-      ${items.map(d => { const kk=clave(d.id,k), ok=!!pagos[kk]; return `<label class="${ok?'ok':''}"><input type="checkbox" data-k="${esc(kk)}" ${ok?'checked':''}><span>${esc(d.nombre)}</span><b>${eur(d.cuotas[k-1])}</b></label>`; }).join('')}</div>`;
+      ${items.map(d => { const kk=clave(d.id,k), ok=!!pagos[kk]; return `<div class="lin ${ok?'ok':''}"><label><input type="checkbox" data-k="${esc(kk)}" ${ok?'checked':''}><span>${esc(d.nombre)}</span></label><button type="button" class="amt" data-id="${esc(d.id)}" data-i="${k-1}" title="Cambiar importe">${eur(d.cuotas[k-1])}</button></div>`; }).join('')}</div>`;
   }
   $('months').innerHTML = html;
   if(aj){ if(document.activeElement!==$('inicio')) $('inicio').value = aj.inicio||''; if(document.activeElement!==$('dia')) $('dia').value = aj.dia||''; }
@@ -252,6 +258,29 @@ $('months').addEventListener('change', async e => {
   try{ await ref.child('pagos/'+k).set(cb.checked ? {pagado:true, fecha:new Date().toISOString().slice(0,10)} : null); }
   catch(err){ cb.checked=!cb.checked; aviso('No se pudo guardar. Revisa la conexión.'); }
   cb.disabled = false;
+});
+// 9 dic: tocar un importe lo deja cambiar ahí mismo (Enter o ✓ guarda, Esc cancela)
+let editando = null;
+$('months').addEventListener('click', e => {
+  const b = e.target.closest('.amt'); if(!b || !ref || editando) return;
+  const d = deudas.find(x => x.id === b.dataset.id), i = Number(b.dataset.i); if(!d) return;
+  editando = true;
+  const box = document.createElement('span'); box.className = 'amt-ed';
+  box.innerHTML = '<input type="number" inputmode="decimal" step="0.01" min="0" aria-label="Nuevo importe"><button type="button" aria-label="Guardar">✓</button><button type="button" class="ghost" aria-label="Cancelar">✕</button>';
+  const inp = box.querySelector('input'); inp.value = d.cuotas[i];
+  b.replaceWith(box); inp.focus(); inp.select();
+  const fin = () => { editando = null; render(); };
+  const guardar = async () => {
+    const v = Math.round(Number(String(inp.value).replace(',', '.'))*100)/100;
+    if(!isFinite(v) || v < 0){ inp.style.borderColor = 'var(--warn)'; inp.focus(); return; }
+    if(v === d.cuotas[i]){ fin(); return; }
+    inp.disabled = true;
+    try{ await ref.child('deudas/'+d.id+'/cuotas/'+i).set(v); }catch(err){ aviso('No se pudo guardar el importe. Revisa la conexión.'); }
+    fin();
+  };
+  box.children[1].addEventListener('click', guardar);
+  box.children[2].addEventListener('click', fin);
+  inp.addEventListener('keydown', ev => { if(ev.key==='Enter'){ ev.preventDefault(); guardar(); } if(ev.key==='Escape') fin(); });
 });
 $('fAj').addEventListener('submit', async e => {
   e.preventDefault(); if(!ref) return;
