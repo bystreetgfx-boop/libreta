@@ -1,6 +1,18 @@
 # Libreta de deudas
 
-Web sencilla para llevar un plan de pagos mes a mes. Funciona en cualquier navegador.
+Web para llevar un plan de pagos mes a mes, con una fiesta en cada pago. HTML, CSS y JavaScript a pelo: sin framework ni compilación.
 
-- Los datos se guardan en Firebase (Realtime Database, ruta `libretas/<código>`), no en este repo.
-- Cada libreta tiene un código secreto que va en el enlace (`#k=...`). Quien tenga el enlace puede verla y editarla.
+- **Datos.** Firebase Realtime Database, ruta `libretas/<código>`; nunca en este repo. El código secreto va en el enlace (`#k=...`): quien lo tenga puede ver y editar la libreta.
+- **Sin conexión.** Abre igual, y los cambios esperan en una cola local hasta que vuelve la red.
+- **Demostración.** Añade `#demo` al final de la dirección: datos inventados, en memoria.
+
+| Archivo | Qué hace |
+|---|---|
+| `js/plan.js` | Cuentas, fechas, reajuste del plan y calendario. Funciones puras, en céntimos |
+| `js/datos.js` | Nube, copia local y cola de cambios |
+| `js/escena.js` | Shader WebGL que mueve mar, nubes y luz sobre la foto (`img/mascara.png`: rojo mar, verde cielo, azul columnas) |
+| `js/fiesta.js` | Partículas en canvas 2D |
+| `js/sonido.js` | Campanas sintetizadas con Web Audio |
+| `js/app.js` | Pantalla e interacción |
+
+Pruebas: `npm test`. En local: `python3 -m http.server` y abre `localhost:8000/#demo`.
