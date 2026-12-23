@@ -1,6 +1,6 @@
 // Primero la red (para que siempre veas la última versión) y, si no hay, la copia guardada.
-const CAJA = 'libreta-v4';
-const BASE = ['./', 'estilos.css', 'js/app.js', 'js/plan.js', 'js/banca.js', 'js/banca-ui.js', 'js/datos.js', 'js/escena.js', 'js/fiesta.js', 'js/sonido.js', 'js/tres.js', 'lib/three.js',
+const CAJA = 'libreta-v5';
+const BASE = ['./', 'estilos.css', 'js/app.js', 'js/plan.js', 'js/cambios.js', 'js/divisas.js', 'js/banca.js', 'js/banca-ui.js', 'js/datos.js', 'js/escena.js', 'js/fiesta.js', 'js/sonido.js', 'js/tres.js', 'lib/three.js',
   'firebase/firebase-app-compat.js', 'firebase/firebase-auth-compat.js', 'firebase/firebase-database-compat.js',
   'fuentes/cinzel-latin-500-normal.woff2', 'fuentes/cinzel-latin-600-normal.woff2',
   'fuentes/cormorant-garamond-latin-500-normal.woff2', 'fuentes/cormorant-garamond-latin-600-normal.woff2', 'fuentes/cormorant-garamond-latin-500-italic.woff2',

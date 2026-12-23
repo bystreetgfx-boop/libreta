@@ -77,9 +77,9 @@ async function reintentar(fn) {
 export function abrirDemo({ datos, estado }) {
   const hoy = new Date(), f = (n, d = hoy) => { const x = new Date(d); x.setDate(x.getDate() + n); return fechaLocal(x); }, m = (k, dia) => fechaLocal(new Date(hoy.getFullYear(), hoy.getMonth() + k, dia)), H = fechaLocal(hoy);
   const v = {
-    ajustes: { inicio: m(-1, 1).slice(0, 7), dia: 10 }, cuentas: { banco: { nombre: 'Banco', inicial: 1480, desde: m(-3, 1), orden: 1 }, efectivo: { nombre: 'Efectivo', inicial: 60, desde: m(-3, 1), orden: 2 } },
+    ajustes: { inicio: m(-1, 1).slice(0, 7), dia: 10 }, cuentas: { banco: { nombre: 'Banco', inicial: 1480, desde: m(-3, 1), orden: 1 }, efectivo: { nombre: 'Efectivo', inicial: 60, desde: m(-3, 1), orden: 2 }, viaje: { nombre: 'Cuenta noruega', mon: 'NOK', inicial: 2400, desde: m(-3, 1), orden: 3 } },
     deudas: { coche: { nombre: 'Coche', orden: 1, cuotas: [180, 180, 180, 180, 180] }, ana: { nombre: 'Ana', orden: 2, cuotas: [50, 50, 50] }, dentista: { nombre: 'Dentista', orden: 3, cuotas: [0, 120, 120, 90] }, portatil: { nombre: 'Portátil', orden: 4, cuotas: [75, 75, 75, 75, 75, 75] } }, pagos: {},
-    fijos: {}, movimientos: {}, presupuestos: { bares: 160, super: 260, ocio: 60 }, metas: { colchon: { nombre: 'Colchón', objetivo: 1500, inicial: 350, orden: 1 }, japon: { nombre: 'Viaje a Japón', objetivo: 2400, inicial: 200, fecha: m(10, 1), orden: 2 } },
+    fijos: {}, movimientos: {}, presupuestos: { bares: 160, super: 260, transporte: 90 }, banca: { moneda2: 'NOK' }, metas: { colchon: { nombre: 'Colchón', objetivo: 1500, inicial: 350, orden: 1 }, japon: { nombre: 'Viaje a Japón', objetivo: 2400, inicial: 200, fecha: m(10, 1), orden: 2 } },
   };
   let s = 7, n = 0; const az = k => (s = s * 16807 % 2147483647) % k, mete = (t, importe, cat, nota, fecha, x = {}) => { if (fecha <= H) v.movimientos['d' + n++] = { t, importe, cat, nota, fecha, cuenta: 'banco', creado: n, ...x }; };
   for (const [id, t, nombre, importe, cat, dia] of [['nom', 'i', 'Nómina', 1650, 'nomina', 28], ['alq', 'g', 'Alquiler', 520, 'casa', 1], ['luz', 'g', 'Luz e internet', 68.4, 'suministros', 5], ['mov', 'g', 'Móvil', 15, 'suministros', 12], ['net', 'g', 'Netflix', 13.99, 'subs', 8], ['spo', 'g', 'Spotify', 10.99, 'subs', 17], ['gym', 'g', 'Gimnasio', 29.9, 'salud', 3]]) {
@@ -88,6 +88,7 @@ export function abrirDemo({ datos, estado }) {
   const G = [['super', 'Mercadona', 18, 46], ['super', 'Lidl', 12, 30], ['bares', 'Café', 1, 2], ['bares', 'Cena', 14, 24], ['bares', 'Cerveza', 3, 7], ['transporte', 'Gasolina', 30, 45], ['ocio', 'Cine', 8, 9], ['ropa', 'Zara', 20, 45], ['salud', 'Farmacia', 5, 14], ['transporte', 'Metro', 1, 3]];
   for (let d = -92; d <= 0; d++) for (let q = d ? az(3) : 1; q > 0; q--) { const [c, nota, a, b] = G[d ? az(G.length) : 2]; mete('g', a + az((b - a) * 100 + 1) / 100, c, nota, f(d), nota === 'Café' ? { cuenta: 'efectivo' } : {}); }
   for (let k = -3; k <= 0; k++) { mete('t', 40, null, '', m(k, 2), { destino: 'efectivo' }); mete('m', 60, null, '', m(k, 29), { meta: 'colchon' }); mete('i', 90 + az(120), 'extra', 'Encargo', m(k, 14)); }
+  mete('g', 189, 'super', 'Rema 1000', f(-2), { mon: 'NOK', cuenta: 'viaje' }); mete('g', 42, 'transporte', 'Ruter', f(-2), { mon: 'NOK', cuenta: 'viaje' });
   for (const id in v.deudas) if (v.deudas[id].cuotas[0]) v.pagos[id + '--1'] = { pagado: true, fecha: m(-1, 10), cuenta: 'banco' };
   if (hoy.getDate() > 10) for (const id in v.deudas) if (id !== 'portatil') v.pagos[id + '--2'] = { pagado: true, fecha: m(0, 10), cuenta: 'banco' };
   let w = v; setTimeout(() => { datos(w, true); estado('demo'); });

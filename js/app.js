@@ -4,6 +4,7 @@ import { crearEscena } from './escena.js';
 import { crearFiesta } from './fiesta.js';
 import * as Son from './sonido.js';
 import { crearBanca } from './banca-ui.js';
+import { cambioDelDia, conDivisa, divisaDe, num, ponMonto } from './divisas.js';
 
 const $ = id => document.getElementById(id), { eur, clave, cent } = P;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -23,9 +24,9 @@ const linea = l => `<li class="lin" data-k="${esc(l.k)}"><button type="button" c
 const COLUMNA = i => `<svg viewBox="0 0 48 150" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="og${i}" x1="0" x2="1"><stop offset="0" stop-color="#a86f1f"/><stop offset=".35" stop-color="#ffe6a8"/><stop offset="1" stop-color="#b57a26"/></linearGradient><clipPath id="oc${i}"><path d="M3 0h42v8l-5 7H8L3 8zM10 15h28l2 122H8zM5 137h38v13H5z"/></clipPath></defs><path class="piedra" d="M3 0h42v8l-5 7H8L3 8zM10 15h28l2 122H8zM5 137h38v13H5z"/><g clip-path="url(#oc${i})"><rect class="oro" width="48" height="150" fill="url(#og${i})"/><path class="estria" d="M16 17v118M24 17v118M32 17v118M5 8.500h38M8 15h32M6 137h36"/></g></svg>`;
 
 function pintarEstructura() {
-  $('templo').innerHTML = !R.meses.length ? '' : `<div class="tem"><div class="fronton"></div><div class="cols">${R.meses.map((m, i) => `<button type="button" class="col" data-mes="${m.mes}">${COLUMNA(i)}<b>${m.fecha ? P.MESES[m.fecha.getMonth()].slice(0, 3) : m.mes}</b><span>${eur(m.suma).replace(/\s*€/, '')}</span></button>`).join('')}<div class="escalon"></div></div></div>`;
+  $('templo').innerHTML = !R.meses.length ? '' : `<div class="tem"><div class="fronton"></div><div class="cols">${R.meses.map((m, i) => `<button type="button" class="col" data-mes="${m.mes}">${COLUMNA(i)}<b>${m.fecha ? P.MESES[m.fecha.getMonth()].slice(0, 3) : m.mes}</b><span>${P.soloCifra(m.suma)}</span></button>`).join('')}<div class="escalon"></div></div></div>`;
   $('pista').innerHTML = R.meses.map(m => `<article class="mes" data-mes="${m.mes}"><header><h3>${cap(nomMes(m))}${m.fecha && m.fecha.getFullYear() !== R.meses[0].fecha.getFullYear() ? ' ' + m.fecha.getFullYear() : ''}</h3><b class="gr"></b><p></p></header><ul>${m.lineas.map(linea).join('')}</ul></article>`).join('');
-  $('personas').innerHTML = L.deudas.map(d => `<li class="per" data-id="${esc(d.id)}"><button type="button"><b>${esc(d.nombre)}</b><em></em><span class="segs">${d.cuotas.map((c, i) => cent(c) ? `<span class="seg" data-k="${esc(clave(d.id, i + 1))}" style="flex-grow:${c}" title="${eur(c)}"><span>${eur(c).replace(/\s*€/, '')}</span></span>` : '').join('')}</span></button></li>`).join('');
+  $('personas').innerHTML = L.deudas.map(d => `<li class="per" data-id="${esc(d.id)}"><button type="button"><b>${esc(d.nombre)}</b><em></em><span class="segs">${d.cuotas.map((c, i) => cent(c) ? `<span class="seg" data-k="${esc(clave(d.id, i + 1))}" style="flex-grow:${c}" title="${eur(c)}"><span>${P.soloCifra(c)}</span></span>` : '').join('')}</span></button></li>`).join('');
 }
 
 function pintar(antes) {
@@ -96,6 +97,8 @@ let primera = true, ultimaK = '', ultimaT = 0;
 
 const destino = () => { const b = ($('mini').classList.contains('ve') ? $('miniN') : $('barra')).getBoundingClientRect(), m = $('mini').classList.contains('ve'); return { x: m ? b.left + b.width / 2 : b.left + Math.max(b.width * R.parte, 6), y: b.top + b.height / 2 }; };
 
+/** lo que hay ahora en cada ruta, para poder volver atrás */
+const inversa = u => Object.fromEntries(Object.keys(u).map(k => [k, structuredClone(k.split('/').reduce((o, x) => o?.[x], V) ?? null)]));
 /** el pago tal como está guardado, con su cuenta, para poder devolverlo */
 const crudo = k => structuredClone(V.pagos?.[k] ?? { pagado: true });
 function alternarPago(k, origen) {
@@ -119,7 +122,7 @@ function alternarPago(k, origen) {
   const deshacer = () => nube.escribir({ ['pagos/' + k]: null });
 
   esperaMonedas = !quieto;
-  nube.escribir({ ['pagos/' + k]: { pagado: true, fecha: P.fechaLocal(), creado: Date.now(), ...(banca.cuentaPagos() && { cuenta: banca.cuentaPagos() }) } });
+  nube.escribir({ ['pagos/' + k]: { pagado: true, fecha: P.fechaLocal(), creado: Date.now(), ...(banca.cuentaPagos() && { cuenta: banca.cuentaPagos(), ...banca.enCuentaPago(d, mes - 1) }) } });
   document.querySelectorAll('.lin').forEach(el => { if (el.dataset.k === k) el.classList.add('recien'); });
   navigator.vibrate?.(gorda ? [20, 40, 30, 40, 60] : [14, 30, 22]);
   Son.pago(); escena.pulso(1); tres?.pago(gorda);
@@ -135,7 +138,7 @@ function alternarPago(k, origen) {
   if (!gorda) { placa(primera ? FRASES[0] : frase(), `${eur(importe)} menos a ${d.nombre}. Te quedan ${eur(resta)}`, deshacer); primera = false; return; }
 
   const total = P.resumir(L).personas.find(p => p.id === id).total;
-  const c = cierraTodo ? { tipo: 'final', n: '0' + '\u00a0€', t: `Eres libre${pablo}`, p: `${eur(R.total)} pagados con tu trabajo.${muestra ? '' : ' Gracias, Dios, por tanto.'}`, b: 'Disfrútalo' }
+  const c = cierraTodo ? { tipo: 'final', n: eur(0), t: `Eres libre${pablo}`, p: `${eur(R.total)} pagados con tu trabajo.${muestra ? '' : ' Gracias, Dios, por tanto.'}`, b: 'Disfrútalo' }
     : cierraMes ? { tipo: 'mes', n: eur(mesA.suma), t: `${cap(nomMes(mesA))}, cumplido`, p: `Bien hecho${pablo}.${cierraPer ? ` Y ${d.nombre}, saldado.` : ''} Te quedan ${eur(resta)}.`, b: 'Seguir' }
     : { tipo: 'persona', n: eur(total), t: `${d.nombre}, saldado`, p: `Una deuda menos para siempre. Bien hecho${pablo}. Te quedan ${eur(resta)}.`, b: 'Seguir' };
   setTimeout(() => ceremonia(c, deshacer), quieto ? 0 : 1150);
@@ -222,51 +225,68 @@ const updCuotas = (d, cuotas) => {
 let impK = null;
 function dlgImporte(k) {
   const [, id, mes] = k.match(/^(.*)--(\d+)$/), d = L.deudas.find(x => x.id === id), m = R.meses.find(x => x.mes === +mes); if (!d) return;
-  impK = [id, +mes]; limpia('impE'); $('impT').textContent = `${d.nombre}, ${nomMes(m)}`; $('impV').value = String(d.cuotas[mes - 1]).replace('.', ',');
+  impK = [id, +mes]; limpia('impE'); $('impT').textContent = `${d.nombre}, ${nomMes(m)}`; ponMonto($('impV'), d.nat[mes - 1], d.mon, true);
   $('dlgImporte').showModal(); $('impV').select();
 }
 conBoton('impOk', () => {
   limpia('impE'); const v = P.leerImporte($('impV').value), d = L.deudas.find(x => x.id === impK[0]); if (!d) return;
   if (!(v >= 0)) return falla('impE', 'Escribe un número, por ejemplo 97,50.', $('impV'));
-  const c = d.cuotas.slice(), antes = c[impK[1] - 1]; if (cent(v) === cent(antes)) return; c[impK[1] - 1] = v;
+  const c = d.nat.slice(), antes = c[impK[1] - 1]; if (cent(v) === cent(antes)) return; c[impK[1] - 1] = v;
   if (!P.recortar(c).length) return falla('impE', 'Es su única cuota. Para quitarla, borra la deuda en «Por persona».', $('impV'));
-  const vuelta = { [`deudas/${d.id}/cuotas`]: d.cuotas.slice() }, kp = clave(d.id, impK[1]), pago = L.pagos[kp]; if (!v && pago) vuelta['pagos/' + kp] = crudo(kp);
-  nube.escribir(updCuotas(d, c)); placa('Importe cambiado', `${d.nombre}: de ${eur(antes)} a ${eur(v)}`, () => nube.escribir(vuelta), true);
+  const u = updCuotas(d, c), vuelta = inversa(u); nube.escribir(u); placa('Importe cambiado', `${d.nombre}: de ${P.en(antes, d.mon)} a ${P.en(v, d.mon)}`, () => nube.escribir(vuelta), true);
 });
 
-let deuId = null, deuSeguro = false;
-const etiqueta = i => { const f = P.fechaMes(L.ajustes, i + 1); return f ? `${cap(P.MESES[f.getMonth()].slice(0, 3))} ${f.getFullYear()}` : `Mes ${i + 1}`; };
-const casilla = (c, i) => { const p = deuId && L.pagos[clave(deuId, i + 1)]; return `<label class="${p ? 'pagada' : ''}">${etiqueta(i)}<input type="text" inputmode="decimal" autocomplete="off"${p ? ' aria-description="Pagado"' : ''} value="${c ? String(c).replace('.', ',') : ''}" placeholder="0"></label>`; };
+/* deuda: cuánto y en cuántos meses; las cuotas salen solas y, si quieres, se retocan a mano */
+let deuId = null, deuSeguro = false, deuN = 6, deuAj = null;
+const pagada = i => !!(deuId && L.pagos[clave(deuId, i + 1)]);
+const etiqueta = i => { const f = P.fechaMes(deuAj, i + 1); return `${cap(P.MESES[f.getMonth()].slice(0, 3))} ${f.getFullYear()}`; };
+const casilla = (c, i) => `<label class="${pagada(i) ? 'pagada' : ''}">${etiqueta(i)}<input type="text" inputmode="decimal" autocomplete="off"${pagada(i) ? ' aria-description="Pagado"' : ''} value="${c ? num(c) : ''}" placeholder="0"></label>`;
 function dlgDeuda(id = null) {
-  const d = L.deudas.find(x => x.id === id); deuId = d?.id ?? null; deuSeguro = false; limpia('deuE');
-  $('deuT').textContent = d ? d.nombre : 'Añadir una deuda'; $('deuN').value = d?.nombre ?? ''; $('deuTot').hidden = !!d; $('deuX').value = ''; $('deuB').hidden = !d; $('deuB').textContent = 'Borrar deuda';
-  $('deuC').innerHTML = (d?.cuotas.length ? d.cuotas : [0, 0, 0]).map(casilla).join(''); sumaDeuda();
-  $('dlgDeuda').showModal(); $('dlgDeuda').scrollTop = 0; if (d) $('deuT').focus(); else $('deuN').focus();
+  const d = L.deudas.find(x => x.id === id), hoy = P.fechaLocal(); deuId = d?.id ?? null; deuSeguro = false; limpia('deuE');
+  deuAj = L.ajustes ?? { inicio: hoy.slice(0, 7), dia: 1 }; $('deuDL').hidden = !!L.ajustes; $('deuD').value = 1;
+  $('deuT').textContent = d ? d.nombre : 'Añadir una deuda'; $('deuN').value = d?.nombre ?? ''; $('deuB').hidden = !d; $('deuB').textContent = 'Borrar deuda'; $('deuMano').open = false;
+  const c = d ? d.nat.slice() : [], libres = c.map((x, i) => cent(x) && !pagada(i) ? i : -1).filter(i => i >= 0); let k0 = 0; while (P.fechaLocal(P.fechaMes(deuAj, k0 + 1)) < hoy) k0++;
+  if (!d && R?.proximo && R.proximo.mes - 1 > k0) k0 = R.proximo.mes - 1;             // si el plan empieza en febrero, la deuda nueva también
+  const ini = libres[0] ?? k0, desde = Math.min(ini, k0); $('deuI').innerHTML = Array.from({ length: 24 }, (_, i) => desde + i).filter(i => !pagada(i)).map(i => `<option value="${i}">${etiqueta(i)}</option>`).join(''); $('deuI').value = ini;
+  deuN = libres.length || 6; $('deuXT').textContent = d ? 'Lo que queda por pagar' : '¿Cuánto debes?'; ponMonto($('deuX'), libres.reduce((s, i) => s + cent(c[i]), 0) / 100 || null, d?.mon, !!d);
+  $('deuC').innerHTML = c.map(casilla).join(''); verDeuda(); $('dlgDeuda').showModal(); $('dlgDeuda').scrollTop = 0; if (d) $('deuT').focus(); else $('deuN').focus();
 }
 const leerCuotas = () => [...$('deuC').querySelectorAll('input')].map(i => i.value.trim() ? P.leerImporte(i.value) : 0);
-const sumaDeuda = () => { const c = leerCuotas(); $('deuS').textContent = c.some(Number.isNaN) ? '' : `En total, ${eur(c.reduce((s, x) => s + cent(x), 0) / 100)}`; };
-$('deuC').addEventListener('input', sumaDeuda);
-$('deuR').onclick = () => {
-  limpia('deuE'); const t = P.leerImporte($('deuX').value); if (!(t > 0)) return falla('deuE', 'Escribe cuánto debes en total, por ejemplo 600.', $('deuX'));
-  const r = banca.reparteNueva(t); if (r.aviso) return falla('deuE', r.aviso); $('deuC').innerHTML = r.cuotas.map(casilla).join(''); sumaDeuda();
-};
+function verDeuda() {
+  $('deuNum').textContent = deuN === 1 ? '1 mes' : `${deuN} meses`; $('deuMenos').disabled = deuN <= 1; $('deuMasM').disabled = deuN >= 120;
+  for (const b of $('deuR').children) b.setAttribute('aria-pressed', +b.dataset.n === deuN);
+  const c = leerCuotas(), l = c.map((x, i) => [x, i]).filter(([x, i]) => x && !pagada(i)), mon = divisaDe($('deuX')); if (c.some(Number.isNaN) || !l.length) { $('deuS').innerHTML = ''; return; }
+  const a = etiqueta(l[0][1]), b = etiqueta(l.at(-1)[1]), v = l.map(x => cent(x[0])), igual = Math.max(...v) - Math.min(...v) <= 100;
+  $('deuS').innerHTML = `<b>${igual ? `${l.length === 1 ? '1 cuota' : `${l.length} cuotas`} de ${v.every(x => x === v[0]) ? '' : 'unos '}${P.en(v.every(x => x === v[0]) ? v[0] / 100 : Math.round(v.reduce((x, y) => x + y) / v.length / 100) || v[0] / 100, mon)}` : `${l.length} cuotas, ${P.en(v.reduce((x, y) => x + y) / 100, mon)} en total`}</b><span>${l.length === 1 ? cap(a) : `De ${a.toLowerCase()} a ${b.toLowerCase()}`}${mon !== P.moneda() ? `. Son ${eur(P.convertir(v.reduce((x, y) => x + y) / 100, mon))}` : ''}</span>`;
+}
+/** rehace las cuotas pendientes: el total, en deuN meses, saltándose lo ya pagado */
+function repartirDeuda() {
+  const t = $('deuX').value.trim() ? P.leerImporte($('deuX').value) : 0, viejas = leerCuotas().map((x, i) => pagada(i) ? x : 0); limpia('deuE');
+  if (t > 0) { let k = +$('deuI').value; for (const x of P.enPartes(t, deuN)) { while (pagada(k)) k++; while (viejas.length <= k) viejas.push(0); viejas[k++] = x; } }
+  $('deuC').innerHTML = P.recortar(viejas).map(casilla).join(''); verDeuda();
+}
+const meses = n => { deuN = Math.min(120, Math.max(1, n)); repartirDeuda(); };
+$('deuMenos').onclick = () => meses(deuN - 1); $('deuMasM').onclick = () => meses(deuN + 1); $('deuR').onclick = e => { const n = e.target.closest('[data-n]')?.dataset.n; if (n) meses(+n); };
+$('deuX').addEventListener('input', repartirDeuda); $('deuI').addEventListener('change', repartirDeuda);
+$('deuD').addEventListener('input', () => { deuAj = { ...deuAj, dia: Math.min(31, Math.max(1, Math.round(+$('deuD').value) || 1)) }; });
+$('deuC').addEventListener('input', () => { const c = leerCuotas(); if (!c.some(Number.isNaN)) { const l = c.filter((x, i) => x && !pagada(i)); $('deuX').value = l.length ? num(l.reduce((s, x) => s + cent(x), 0) / 100) : ''; deuN = l.length || deuN; } verDeuda(); });
 $('deuMas').onclick = () => { const n = $('deuC').children.length; $('deuC').insertAdjacentHTML('beforeend', casilla(0, n)); $('deuC').lastChild.querySelector('input').focus(); };
 conBoton('deuOk', () => {
-  limpia('deuE'); const nombre = $('deuN').value.trim(), c = leerCuotas(), mala = c.findIndex(Number.isNaN);
-  if (!nombre) return falla('deuE', 'Ponle un nombre.', $('deuN'));
-  if (mala >= 0) return falla('deuE', 'Hay un importe que no se entiende. Usa números, por ejemplo 97,50.', $('deuC').querySelectorAll('input')[mala]);
-  if (!P.recortar(c).length) return falla('deuE', 'Pon al menos una cuota.', $('deuC').querySelector('input'));
-  const d = L.deudas.find(x => x.id === deuId);
-  if (d) nube.escribir({ [`deudas/${d.id}/nombre`]: nombre, ...updCuotas(d, c) });
-  else { let id = P.idDe(nombre), n = 2; const b = id; while (L.deudas.some(x => x.id === id)) id = `${b}-${n++}`; nube.escribir({ ['deudas/' + id]: { nombre, cuotas: P.recortar(c), orden: Math.max(0, ...L.deudas.map(x => x.orden)) + 1 } }); }
-  placa('Deuda guardada', `${nombre}: ${eur(c.reduce((s, x) => s + cent(x), 0) / 100)}`, null, true);
+  limpia('deuE'); const nombre = $('deuN').value.trim(), c = leerCuotas(), mala = c.findIndex(Number.isNaN), mon = divisaDe($('deuX'));
+  if (!nombre) return falla('deuE', 'Pon a quién se lo debes, o qué es.', $('deuN'));
+  if (mala >= 0) { $('deuMano').open = true; return falla('deuE', 'Hay un importe que no se entiende. Usa números, por ejemplo 97,50.', $('deuC').querySelectorAll('input')[mala]); }
+  if (!P.recortar(c).length) return falla('deuE', 'Escribe cuánto debes, por ejemplo 600.', $('deuX'));
+  const d = L.deudas.find(x => x.id === deuId), u = {}; let id = d?.id;
+  if (d) Object.assign(u, { [`deudas/${id}/nombre`]: nombre, ...updCuotas(d, c) });
+  else { let n = 2; const b = id = P.idDe(nombre); while (L.deudas.some(x => x.id === id)) id = `${b}-${n++}`; u['deudas/' + id] = conDivisa({ nombre, cuotas: P.recortar(c), orden: Math.max(0, ...L.deudas.map(x => x.orden)) + 1 }, mon); if (!L.ajustes) u.ajustes = deuAj; }
+  const vuelta = inversa(u); nube.escribir(u); if (!d) ver('deudas');
+  placa('Deuda guardada', `${nombre}. ${$('deuS').querySelector('b')?.textContent ?? ''}`, () => nube.escribir(vuelta), true);
 });
 $('deuB').onclick = () => {
   const d = L.deudas.find(x => x.id === deuId); if (!d) return;
   if (!deuSeguro) { deuSeguro = true; $('deuB').textContent = '¿Seguro? Borrar'; return; }
-  const u = { ['deudas/' + d.id]: null }, v = { ['deudas/' + d.id]: { nombre: d.nombre, orden: d.orden, cuotas: d.cuotas } };
-  for (const k of Object.keys(L.pagos)) if (k.replace(/--\d+$/, '') === d.id) { u['pagos/' + k] = null; v['pagos/' + k] = crudo(k); }
-  nube.escribir(u); $('dlgDeuda').close(); placa('Deuda borrada', d.nombre, () => nube.escribir(v), true);
+  const u = { ['deudas/' + d.id]: null }; for (const k of Object.keys(L.pagos)) if (k.replace(/--\d+$/, '') === d.id) u['pagos/' + k] = null;
+  const v = inversa(u); nube.escribir(u); $('dlgDeuda').close(); placa('Deuda borrada', d.nombre, () => nube.escribir(v), true);
 };
 
 let plan = null;
@@ -274,12 +294,12 @@ function dlgPlan() {
   const px = R.proximo; if (!px) return placa('No hay nada que mover', 'Ya está todo pagado', null, true);
   limpia('plaE'); const max = Math.ceil(px.resta / 10) * 10;
   $('plaQ').textContent = px.fecha ? `¿Cuánto puedes pagar el ${P.fTxt(px.fecha, false)}?` : '¿Cuánto puedes pagar este mes?';
-  $('plaR').max = max; $('plaR').value = Math.round(max / 20) * 10; $('plaC').value = String(Math.max(...R.meses.map(m => m.suma))).replace('.', ','); calcula(); $('dlgPlan').showModal();
+  $('plaR').max = max; $('plaR').value = Math.round(max / 20) * 10; ponMonto($('plaC'), Math.max(...R.meses.map(m => m.suma)), P.moneda(), true); calcula(); $('dlgPlan').showModal();
 }
 function calcula() {
   limpia('plaE'); plan = null; const px = R.proximo, puedo = Math.min(+$('plaR').value, px.resta), tope = P.leerImporte($('plaC').value);
   $('plaV').textContent = eur(puedo); $('plaR').setAttribute('aria-valuetext', eur(puedo));
-  if (!(tope >= 50)) { $('plaS').textContent = ''; return falla2('Pon un máximo de al menos 50 €.'); }
+  if (!(tope > 0) || tope < R.resta / 600) { $('plaS').textContent = ''; return falla2('Pon un máximo más alto.'); }
   const cuotas = P.reajustar(L, px.mes, puedo, tope), r = P.resumir({ ...L, deudas: L.deudas.map(d => ({ ...d, cuotas: cuotas[d.id] })) });
   plan = cuotas; const alto = Math.max(...r.meses.map(m => m.suma));
   $('plaB').innerHTML = r.meses.map(m => `<i class="${m.mes > R.meses[R.meses.length - 1].mes ? 'nuevo' : ''}" style="height:${m.suma / alto * 100}%"></i>`).join('');
@@ -289,9 +309,9 @@ function calcula() {
 const falla2 = t => { $('plaE').textContent = t; $('plaB').innerHTML = ''; };
 $('plaR').oninput = calcula; $('plaC').oninput = calcula;
 conBoton('plaOk', () => {
-  if (!plan) return false; const u = {}, v = {};
-  for (const d of L.deudas) if (JSON.stringify(d.cuotas) !== JSON.stringify(plan[d.id])) { u[`deudas/${d.id}/cuotas`] = plan[d.id]; v[`deudas/${d.id}/cuotas`] = d.cuotas; }
-  if (!Object.keys(u).length) return; mesVisto = null; nube.escribir(u);
+  if (!plan) return false; const u = {};
+  for (const d of L.deudas) { const n = P.aNativa(d, plan[d.id]); if (JSON.stringify(n) !== JSON.stringify(d.nat)) u[`deudas/${d.id}/cuotas`] = n; }
+  if (!Object.keys(u).length) return; const v = inversa(u); mesVisto = null; nube.escribir(u);
   placa('Plan reajustado', $('libre').textContent, () => { mesVisto = null; nube.escribir(v); }, true);
 });
 
@@ -330,7 +350,7 @@ $('vacila')?.addEventListener('click', async () => {
 /* ───────── pestañas ───────── */
 const TIT = { inicio: 'Mi banca', deudas: 'Mis deudas' }, alturas = {};
 function ver(v, sinSubir) {
-  const de = document.body.dataset.vista; if (de) alturas[de] = scrollY; document.body.dataset.vista = v;
+  const de = document.body.dataset.vista; if (de && de !== v) fiesta.parar(); if (de) alturas[de] = scrollY; document.body.dataset.vista = v;
   for (const s of document.querySelectorAll('[data-v]')) s.hidden = !s.dataset.v.split(' ').includes(v);
   for (const b of $('barraTabs').querySelectorAll('[data-tab]')) b.dataset.tab === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   if (TIT[v]) $('titulo').textContent = TIT[v]; $('mini').classList.remove('ve');
@@ -343,17 +363,19 @@ function celebra(importe, sonar = true) {
   const b = $('barraTabs').querySelector('.mas-b').getBoundingClientRect(), d = () => { const q = banca.destino(); return q.width ? { x: q.left + q.width / 2, y: Math.max(q.top + q.height / 2, 20) } : { x: innerWidth / 2, y: innerHeight * .3 }; };
   fiesta.chispas(b.left + b.width / 2, b.top, 26); fiesta.monedas(b.left + b.width / 2, b.top, d, Math.min(20, 6 + Math.round(importe / 60)), i => { if (i % 2 === 0) Son.moneda(i); });
 }
-const banca = crearBanca({ escribir: u => nube.escribir(u), placa, ceremonia: c => setTimeout(() => ceremonia(c), quieto ? 0 : 900), celebra, muestra, sonar: s => Son[s]?.(), ver, quieto });
+const banca = crearBanca({ escribir: u => nube.escribir(u), placa, ceremonia: c => setTimeout(() => ceremonia(c), quieto ? 0 : 900), celebra, muestra, deuda: () => { ver('deudas'); dlgDeuda(); }, sonar: s => Son[s]?.(), ver, quieto });
 function discreto(v) { P.ocultar(v); $('placa').classList.remove('ve'); if (!muestra) try { localStorage.setItem('libreta_discreto', v ? 'si' : 'no'); } catch { /* da igual */ } $('ojo').setAttribute('aria-pressed', v); $('ojo').setAttribute('aria-label', v ? 'Mostrar las cifras' : 'Ocultar las cifras'); document.body.classList.toggle('discreto', v); if (R) { pintar(); banca.pintar(V); } }
 $('ojo').onclick = () => discreto($('ojo').getAttribute('aria-pressed') !== 'true');
 if (!muestra) try { if (localStorage.getItem('libreta_discreto') === 'si') discreto(true); } catch { /* da igual */ }
 ver('inicio');
+cambioDelDia(() => { if (R) { L = P.normalizar(V); firma = ' '; cifraVista = null; pintar(); banca.pintar(V); } });
 
 /* ───────── abrir ───────── */
 const guardada = () => { try { return localStorage.getItem('libreta_k'); } catch { return null; } };
 const deEnlace = t => t.match(/(?:^|k=)([A-Za-z0-9]{24,64})(?:$|[^A-Za-z0-9])/)?.[1] ?? null;
+let monVista = null;
 const oyentes = {
-  datos(v, deNube) { const p = firma !== ''; V = v || {}; L = P.normalizar(v); pintar(p || undefined); banca.pintar(V, deNube); },
+  datos(v, deNube) { const p = firma !== ''; V = v || {}; P.ponMoneda(P.divisa(V.banca?.moneda)); if (monVista !== P.moneda()) { monVista = P.moneda(); cifraVista = null; } L = P.normalizar(v); pintar(p || undefined); banca.pintar(V, deNube); },
   estado(tipo, x) {
     const e = $('estado'); e.classList.toggle('fijo', tipo === 'error' || tipo === 'pendiente' || (tipo === 'demo' && !muestra));
     if (tipo === 'error') return decir(/permission/i.test(x) ? 'No se pudo guardar o leer: la libreta ha rechazado el acceso. Comprueba que el enlace está entero.' : 'No llego a los datos. Revisa internet y vuelve a abrir la página.', true);

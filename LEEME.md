@@ -1,16 +1,18 @@
 # Libreta
 
-Finanzas personales que contestan a una pregunta: cuánto puedo gastar hoy y llegar a todos mis pagos. Con plan de deudas y una fiesta en cada pago. HTML, CSS y JavaScript a pelo: sin framework ni compilación. Para el 3D, [three.js](https://threejs.org) recortado (`lib/three.js`).
+Finanzas personales claras: lo que tienes, lo que entra, lo que pagas y lo que te queda cada mes, línea a línea y en cualquier divisa. Con plan de deudas y una fiesta en cada pago. Ninguna cifra sale de algo que no se haya apuntado. HTML, CSS y JavaScript a pelo: sin framework ni compilación. Para el 3D, [three.js](https://threejs.org) recortado (`lib/three.js`).
 
 - **Datos.** Firebase Realtime Database, ruta `libretas/<código>`; nunca en este repo. El código secreto va en el enlace (`#k=...`): quien lo tenga puede ver y editar la libreta.
+- **Divisas.** Cada importe se guarda en la suya (sin `mon`, es euro); al leer, todo pasa a la divisa principal. Cambio diario de [Exchange Rate API](https://www.exchangerate-api.com); sin red, el último bajado o el de `js/cambios.js`.
 - **Sin conexión.** Abre igual, y los cambios esperan en una cola local hasta que vuelve la red.
 - **Muestra para enseñar.** `/demo/` lleva a `#muestra`: datos inventados, en memoria, sin acceso a ninguna libreta guardada. `#demo` es lo mismo, pero con botón para volver a la tuya.
 
 | Archivo | Qué hace |
 |---|---|
 | `js/plan.js` | Cuentas, fechas, reajuste del plan y calendario. Funciones puras, en céntimos |
-| `js/banca.js` | Saldos, fijos, previsión, reparto, plan de deudas según capacidad, frases y extractos CSV. Funciones puras |
+| `js/banca.js` | Saldos, fijos, previsión, cuenta de cada mes, reparto de deudas, frases y extractos CSV. Funciones puras |
 | `js/banca-ui.js` | Inicio, Movimientos, Previsión y formularios |
+| `js/divisas.js` | Selector de divisa, campos con divisa y cambio del día |
 | `js/datos.js` | Nube, copia local y cola de cambios |
 | `js/escena.js` | Shader WebGL que mueve mar, nubes y luz sobre la foto (`img/mascara.png`: rojo mar, verde cielo, azul columnas) |
 | `js/tres.js` | Templo, corona y moneda en 3D, iluminados por la propia foto |

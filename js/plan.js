@@ -1,20 +1,36 @@
 // Lógica del plan de pagos. Sin DOM ni red: todo lo que toca dinero vive aquí y se prueba con `node --test`.
 // Una deuda es {id, nombre, orden, cuotas:[importe del mes 1, del mes 2, …]}; pagos es {"id--mes": {pagado, fecha}}.
 
+import { TASAS } from './cambios.js';
+
 export const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 export const cent = n => Math.round(Number(n) * 100);          // las sumas van en céntimos: 0,1 + 0,2 no perdona
 export const clave = (id, mes) => `${id}--${mes}`;
 const NBSP = '\u00a0';
 
-let oculto = false;                                             // modo discreto: ninguna cifra en pantalla
-export const ocultar = v => { oculto = v; };
-export const eur = n => oculto ? '•••' + NBSP + '€' : eurReal(n);
-export const eurReal = n => {
-  const c = cent(n);
-  return (c / 100).toLocaleString('es-ES', {
-    minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2, useGrouping: 'always',
-  }) + NBSP + '€';
-};
+/* ───────── divisas ─────────
+   Cada importe se guarda en la suya. Al leer la libreta todo pasa a la divisa principal, y las cuentas se hacen en ella. */
+let MON = 'EUR', T = { ...TASAS }, oculto = false;
+const r2 = n => Math.round(n * 100) / 100, simbolos = {}, cifras = {};
+export const moneda = () => MON;
+export const ponMoneda = c => { if (T[c]) MON = c; };
+export const tasas = () => T;
+export const ponTasas = t => { for (const c in T) if (Number.isFinite(t[c]) && t[c] > 0) T[c] = t[c]; T.EUR = 1; };
+export const divisa = c => T[c] ? c : 'EUR';
+/** tc: unidades de `de` por euro el día en que se apuntó, si se sabe */
+export const convertir = (n, de = 'EUR', a = MON, tc) => de === a ? r2(+n) : r2(n / (tc > 0 ? tc : T[de] || 1) * (T[a] || 1));
+export const simbolo = c => simbolos[c] ??= (() => { const s = new Intl.NumberFormat('es-ES', { style: 'currency', currency: c, currencyDisplay: 'narrowSymbol' }).formatToParts(1).find(p => p.type === 'currency').value; return ({ $: 'USD', '£': 'GBP', '¥': 'JPY', kr: 'NOK' })[s] && ({ $: 'USD', '£': 'GBP', '¥': 'JPY', kr: 'NOK' })[s] !== c ? c : s; })();
+const decimales = c => cifras[c] ??= Math.min(2, new Intl.NumberFormat('es', { style: 'currency', currency: c }).resolvedOptions().maximumFractionDigits);
+/** Importe con su divisa. Sin `exacto`, en divisas de poco valor no se pintan céntimos en cifras grandes: 1.060 kr, no 1.060,35 kr. */
+export function dinero(n, c = MON, exacto = false) {
+  const x = r2(Number(n)), d = Number.isInteger(x) || (!exacto && Math.abs(x) >= 100 && T[c] >= 5) ? 0 : decimales(c);
+  return x.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' }) + NBSP + simbolo(c);
+}
+export const ocultar = v => { oculto = v; };                    // modo discreto: ninguna cifra en pantalla
+export const en = (n, c, exacto = true) => oculto ? '•••' + NBSP + simbolo(c) : dinero(n, c, exacto);
+export const eurReal = n => dinero(n);
+export const eur = n => en(n, MON, false);
+export const soloCifra = n => eur(n).split(NBSP)[0];
 
 /** "1.234,50", "97,5", "97.5" o "1.000" → número (NaN si no se entiende). */
 export function leerImporte(txt) {
@@ -32,12 +48,25 @@ export function normalizar(v) {
     const src = d.cuotas || [], cuotas = [];
     for (const i of Object.keys(src)) cuotas[Number(i)] = Number(src[i]) || 0;
     for (let i = 0; i < cuotas.length; i++) cuotas[i] = cuotas[i] || 0;
-    return { id, nombre: String(d.nombre), orden: d.orden || 0, cuotas: recortar(cuotas) };
+    const nat = recortar(cuotas), mon = divisa(d.mon); return { id, nombre: String(d.nombre), orden: d.orden || 0, mon, nat, cuotas: nat.map(c => convertir(c, mon)) };
   }).sort((a, b) => a.orden - b.orden);
   const pagos = {};
   for (const [k, p] of Object.entries(v.pagos || {})) if (p && p.pagado) pagos[k] = p.fecha || true;
   const a = v.ajustes;
   return { deudas, pagos, ajustes: a && a.inicio && a.dia ? { inicio: a.inicio, dia: Number(a.dia) } : null };
+}
+
+/** Reparte un total en n cuotas iguales: números redondos y el pico en la última. */
+export function enPartes(total, n) {
+  const T0 = cent(total), u = T0 >= n * 1000 ? 100 : 1, base = Math.floor(T0 / n / u) * u; let r = T0 - base * n;
+  const c = Array(n).fill(base); for (let i = 0; i < n && r >= u; i++) { c[i] += u; r -= u; } c[n - 1] += r; return c.map(x => x / 100);
+}
+/** Cuotas calculadas en la divisa principal → cuotas en la divisa de la deuda, sin que cambie lo que se debe. */
+export function aNativa(d, cuotas) {
+  if (d.mon === MON) return recortar(cuotas); const out = [], sum = a => a.reduce((s, x) => s + cent(x), 0); let ult = -1;
+  cuotas.forEach((c, i) => { if (cent(c) === cent(d.cuotas[i] || 0)) out.push(d.nat[i] || 0); else { const x = convertir(c, MON, d.mon); out.push(T[d.mon] >= 5 || x >= 20 ? Math.round(x) : x); if (c) ult = i; } });
+  if (ult >= 0 && Math.abs(sum(cuotas) - sum(d.cuotas)) <= 1) out[ult] = Math.max(0, (cent(out[ult]) + sum(d.nat) - sum(out)) / 100);
+  return recortar(out);
 }
 
 export function recortar(c) { c = c.slice(); while (c.length && !c[c.length - 1]) c.pop(); return c; }
