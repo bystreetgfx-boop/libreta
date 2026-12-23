@@ -25,3 +25,8 @@ Finanzas personales claras: lo que tienes, lo que entra, lo que pagas y lo que t
 | `js/app.js` | Pantalla e interacción |
 
 Pruebas: `npm test`. En local: `python3 -m http.server` y abre `localhost:8000/#demo`.
+
+## La voz de Don Remojo
+
+Son grabaciones (`voz/*.m4a`) hechas con Supertonic 3, un modelo abierto (licencia OpenRAIL-M), voz masculina M5. Es una voz sintética, no la de una persona real. No cuesta nada ni llama a ningún servicio.
+Si cambias una frase en `js/remojo-dice.js`, hay que grabarla: `npm test` avisa de las que falten.

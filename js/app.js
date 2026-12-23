@@ -3,6 +3,7 @@ import { abrirLibreta, abrirDemo, nuevaClave } from './datos.js';
 import { crearEscena } from './escena.js';
 import { crearFiesta } from './fiesta.js';
 import * as Son from './sonido.js';
+import { grabacion, RISA } from './remojo-voz.js';
 import { alPagar, elegir as eligeFrase, frases } from './remojo-dice.js';
 import { crearBanca } from './banca-ui.js';
 import { cambioDelDia, conDivisa, divisaDe, num, ponMonto } from './divisas.js';
@@ -152,7 +153,7 @@ let tPlaca = 0, alDeshacer = null;
 function placa(t, s, deshacer, sobria = false, conCara = false) {
   const el = $('placa'); clearTimeout(tPlaca); el.classList.remove('ve'); void el.offsetWidth;
   $('plT').textContent = t; $('plS').textContent = s; $('plD').hidden = !deshacer; alDeshacer = deshacer;
-  el.classList.toggle('sobria', sobria); $('plC').hidden = !conCara || !suCara; el.classList.add('ve'); tPlaca = setTimeout(() => el.classList.remove('ve'), deshacer ? 5200 : 3400);
+  el.classList.toggle('sobria', sobria); $('plC').hidden = !conCara; el.classList.add('ve'); tPlaca = setTimeout(() => el.classList.remove('ve'), deshacer ? 5200 : 3400);
 }
 $('plD').onclick = () => { $('placa').classList.remove('ve'); alDeshacer?.(); alDeshacer = null; };
 
@@ -187,10 +188,10 @@ addEventListener('keydown', e => { if (e.key === 'Escape') cierra?.(); if (e.key
 
 /* ───────── Don Remojo: siempre está, y su humor es lo que llevas pagado ───────── */
 const recuerda = (k, v) => { if (!muestra) try { localStorage.setItem(k, v); } catch { /* da igual */ } }, recordado = k => { try { return muestra ? null : localStorage.getItem(k); } catch { return null; } };
-let suParte = -1, suCara = '', suFrase = '', vistas = [], ultimaVez = 0;
-function cara() { // retrato nuevo solo cuando le cambia el humor de verdad
-  const h = Math.round(R.parte * 20) / 20 + (R.parte > 0 && R.parte < .02 ? .001 : 0); if (!tres || h === suParte) return; suParte = h;
-  try { suCara = tres.retrato(); for (const i of document.querySelectorAll('img.cara')) { i.src = suCara; i.hidden = false; } } catch (e) { console.info('Sin retrato:', e.message); }
+let suCara = -1, suFrase = '', vistas = [], ultimaVez = 0;
+function cara() { // sus retratos ya van hechos: salen aunque el aparato no pueda con el 3D
+  const n = R.parte >= 1 ? 4 : R.parte >= .55 ? 3 : R.parte >= .25 ? 2 : R.parte >= .05 ? 1 : 0; if (n === suCara) return; suCara = n;
+  $('masc').style.setProperty('--el', `url("img/remojo-${n}.webp")`); for (const i of document.querySelectorAll('img.cara')) { i.src = `img/cara-${n}.webp`; i.hidden = false; }
 }
 function situacion() {
   const p = R.proximo, k = 'libreta_visto_' + (claveActual || '').slice(0, 6), [n0, e0] = (recordado(k) ?? 'x').split('|').map(Number), n = Object.keys(L.pagos).length, dif = n0 >= 0 && n > n0 ? cent(R.pagado) - cent(P.convertir(e0 || 0, 'EUR')) : 0; recuerda(k, `${n}|${P.convertir(R.pagado, P.moneda(), 'EUR')}`);
@@ -198,7 +199,7 @@ function situacion() {
 }
 function remojoDice(txt, conVoz = false) {
   suFrase = txt ?? eligeFrase(frases(situacion()), vistas); vistas = [suFrase, ...vistas].slice(0, 6); for (const b of document.querySelectorAll('.suya')) { b.textContent = suFrase; b.classList.remove('nueva'); void b.offsetWidth; b.classList.add('nueva'); }
-  tres?.hablar(.7 + suFrase.length * .05); ultimaVez = Date.now(); if (conVoz) { Son.voz(suFrase); if (R.total && !R.resta) Son.risa(); }
+  tres?.hablar(.7 + suFrase.length * .05); ultimaVez = Date.now(); if (conVoz) Son.voz([grabacion(suFrase), ...(R.total && !R.resta ? [RISA] : [])], s => tres?.hablar(s));
 }
 for (const b of document.querySelectorAll('[data-remojo]')) b.addEventListener('click', () => remojoDice(null, true));
 
@@ -210,15 +211,15 @@ function bocadillo(t, seg = 0) {
   clearInterval(bocadillo.i); bocadillo.i = setInterval(c, 60); calla = setTimeout(() => { b.classList.remove('ve'); clearInterval(bocadillo.i); }, seg || 3600 + t.length * 35);
 }
 function habla() {
-  const llena = !R.resta && R.total > 0, t = llena ? DICE[dice++ % DICE.length] : eligeFrase(frases(situacion()), vistas); vistas = [t, ...vistas].slice(0, 6); bocadillo(t); pisc.hablar(.7 + t.length * .055); Son.voz(t); navigator.vibrate?.([14, 30, 22]);
+  const llena = !R.resta && R.total > 0, t = llena ? DICE[dice++ % DICE.length] : eligeFrase(frases(situacion()), vistas); vistas = [t, ...vistas].slice(0, 6); bocadillo(t); pisc.hablar(.7 + t.length * .055); Son.voz([grabacion(t)], s => pisc?.hablar(s)); navigator.vibrate?.([14, 30, 22]);
 }
 async function irPiscina() {
-  if (pisc || yaVoy) return; yaVoy = true; const alto = scrollY, llena = R.total > 0 && !R.resta; dice = 0; Son.voz(' ');         // el iPhone solo deja hablar si empieza en un toque
+  if (pisc || yaVoy) return; yaVoy = true; const alto = scrollY, llena = R.total > 0 && !R.resta; dice = 0; if (Son.despierta() && llena) Son.cinta(RISA).catch(() => {});         // el iPhone solo deja hablar si empieza en un toque
   const caja = $('pisc'), relojes = []; caja.hidden = false; document.body.classList.add('en-piscina'); $('piscT').textContent = llena ? `Eres libre${pablo}` : `Piscina al ${Math.floor(R.parte * 100)} %`; $('piscP').textContent = llena ? 'Toca a Don Remojo y se tira otra vez' : 'Cada pago echa agua. Cada sexta parte abre un chorro'; $('piscX').focus({ preventScroll: true });
   $('piscX').onclick = () => { relojes.forEach(clearTimeout); clearTimeout(calla); clearInterval(bocadillo.i); Son.callar(); sinAgua?.(); sinAgua = null; pisc?.cerrar(); pisc = null; yaVoy = false; fiesta.parar(); $('boc').classList.remove('ve'); caja.hidden = true; document.body.classList.remove('en-piscina'); scrollTo({ top: alto, behavior: 'instant' }); pintar(); remojoDice(); };
   try {
     const foto = new Image(); foto.src = 'img/atardecer.jpg'; const [{ abrirPiscina }] = await Promise.all([import('./piscina.js'), foto.decode()]); if (caja.hidden) return;
-    const reir = () => { Son.chapuzon(); setTimeout(() => { if (!pisc) return; Son.callar(); Son.risa(); bocadillo('¡JA, JA, JA, JA, JA!', 2600); }, 420); navigator.vibrate?.([30, 60, 20, 60, 20, 60, 20]); if (!quieto) escena.pulso(1); };
+    const reir = () => { Son.chapuzon(); setTimeout(() => { if (!pisc) return; Son.voz([RISA], s => pisc?.hablar(s)); bocadillo('¡JA, JA, JA, JA, JA!', 2600); }, 420); navigator.vibrate?.([30, 60, 20, 60, 20, 60, 20]); if (!quieto) escena.pulso(1); };
     pisc = abrirPiscina({ caja, foto, quieto, nivel: R.total ? R.parte : 1, alTocarCoco: () => { if (llena && !quieto && dice++ % 2 === 0) pisc.zambullir(); else habla(); }, alReir: reir }); if (R.parte > .15) sinAgua = Son.agua();
     if (llena && !quieto) { fiesta.fuegos(4); fiesta.lluvia(2); } relojes.push(setTimeout(() => pisc && habla(), quieto ? 100 : 1900)); if (llena && !quieto) relojes.push(setTimeout(() => pisc?.zambullir(), 5600));
   } catch (e) { console.info('Sin piscina 3D:', e.message); $('piscT').textContent = llena ? `Bien hecho, chaval. Eres libre${pablo}` : 'Este aparato no puede mostrar la piscina'; }

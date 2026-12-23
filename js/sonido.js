@@ -1,9 +1,9 @@
-// Campanitas sintetizadas: ni un archivo de audio. Cada pago seguido sube un peldaño de la escala.
+// Campanitas sintetizadas y la voz grabada de Don Remojo. Cada pago seguido sube un peldaño de la escala.
 let ctx = null, salida = null, racha = 0, ultimo = 0;
 const ESCALA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 const hz = s => 587.33 * 2 ** (s / 12);
 export let activo = (() => { try { return localStorage.getItem('libreta_sonido') !== 'no'; } catch { return true; } })();
-export function alternar() { activo = !activo; try { localStorage.setItem('libreta_sonido', activo ? 'si' : 'no'); } catch { /* da igual */ } return activo; }
+export function alternar() { activo = !activo; if (!activo) callar(); try { localStorage.setItem('libreta_sonido', activo ? 'si' : 'no'); } catch { /* da igual */ } return activo; }
 
 function lista() {
   if (!activo) return false;
@@ -35,19 +35,26 @@ export function agua() {
   g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(.5, ctx.currentTime + 2); o.connect(f); f.connect(g); g.connect(salida); o.start(); l.start();
   return () => { g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, .2); o.stop(ctx.currentTime + 1); l.stop(ctx.currentTime + 1); };
 }
-export function voz(txt) { try { const s = window.speechSynthesis; if (!activo || !s) return; s.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'es-ES'; u.voice = s.getVoices().find(v => v.lang === 'es-ES') || s.getVoices().find(v => v.lang.startsWith('es')) || null; u.pitch = .3; u.rate = .92; s.speak(u); } catch { /* sin voz, queda el bocadillo */ } }
-export function callar() { try { window.speechSynthesis?.cancel(); } catch { /* da igual */ } }
-/** «Ja, ja, ja», grave: una garganta sintética (zumbido de 90 Hz por los formantes de la «a») con su soplo de «j». */
-export function risa(n = 6) {
-  if (!lista()) return; const t0 = ctx.currentTime + .05, m = ctx.createGain(); m.gain.value = 2.6; m.connect(salida);
-  const nb = ctx.createBuffer(1, ctx.sampleRate * .12, ctx.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  for (let i = 0; i < n; i++) {
-    const t = t0 + i * .235 + (i > 3 ? (i - 3) * .03 : 0), dur = i === n - 1 ? .34 : .17, f0 = (i === 0 ? 104 : 98 - i * 3.2), v = 1 - i * .07;
-    const j = ctx.createBufferSource(), jf = ctx.createBiquadFilter(), jg = ctx.createGain(); j.buffer = nb; jf.type = 'bandpass'; jf.frequency.value = 1300; jf.Q.value = .8; jg.gain.setValueAtTime(.16 * v, t); jg.gain.exponentialRampToValueAtTime(.001, t + .07); j.connect(jf); jf.connect(jg); jg.connect(m); j.start(t);
-    const e = ctx.createGain(); e.gain.setValueAtTime(0, t + .035); e.gain.linearRampToValueAtTime(v, t + .06); e.gain.setValueAtTime(v, t + dur * .6); e.gain.exponentialRampToValueAtTime(.001, t + dur + .05); e.connect(m);
-    for (const [tipo, k, g] of [['sawtooth', 1, .5], ['square', .5, .16]]) { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = tipo; o.frequency.setValueAtTime(f0 * k * 1.12, t); o.frequency.exponentialRampToValueAtTime(f0 * k * .86, t + dur + .05); og.gain.value = g; o.connect(og); for (const [f, q, a] of [[640, 5, 1], [1050, 7, .55], [2350, 9, .16], [180, 1, .5]]) { const b = ctx.createBiquadFilter(), bg = ctx.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; bg.gain.value = a; og.connect(b); b.connect(bg); bg.connect(e); } o.start(t); o.stop(t + dur + .08); }
-  }
+/* La voz de Don Remojo: grabaciones, nunca la voz robótica del aparato. Si una no llega, queda el bocadillo. */
+const cintas = new Map(); let suena = null, turno = 0;
+const canal = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch { /* no lo tiene */ } };   // en el iPhone, que hable aunque el interruptor esté en silencio
+export function cinta(url) {
+  if (!cintas.has(url)) cintas.set(url, fetch(url).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then(b => new Promise((si, no) => ctx.decodeAudioData(b, si, no))).catch(e => { cintas.delete(url); throw e; }));
+  return cintas.get(url);
 }
+/** Llamar dentro de un toque: el iPhone solo deja sonar si empieza ahí. */
+export function despierta() { return lista(); }
+/** Dice las grabaciones una detrás de otra. alEmpezar(segundos) avisa cuando de verdad arranca, para mover la boca. */
+export async function voz(urls, alEmpezar) {
+  callar(); if (!activo) return; canal('playback'); if (!lista()) return; const yo = turno;
+  try {
+    const b = await Promise.all(urls.map(cinta)); if (yo !== turno || !activo) return;
+    const g = ctx.createGain(); g.gain.value = 5.6; g.connect(salida); let t = ctx.currentTime + .03; suena = { g, o: [] };
+    for (const x of b) { const o = ctx.createBufferSource(); o.buffer = x; o.connect(g); o.start(t); t += x.duration + .12; suena.o.push(o); }
+    suena.o.at(-1).onended = () => { if (yo === turno) { suena = null; canal('auto'); } }; alEmpezar?.(t - ctx.currentTime - .15);
+  } catch (e) { if (yo === turno) canal('auto'); console.info('Sin voz:', e.message); }
+}
+export function callar() { turno++; if (!suena) return; const { g, o } = suena; suena = null; try { g.gain.setTargetAtTime(0, ctx.currentTime, .03); for (const x of o) x.stop(ctx.currentTime + .15); } catch { /* ya había callado */ } canal('auto'); }
 export function chapuzon() {
   if (!lista()) return; const n = ctx.sampleRate, b = ctx.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / n * 5.5); const o = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.buffer = b; f.type = 'lowpass'; f.frequency.setValueAtTime(4200, ctx.currentTime); f.frequency.exponentialRampToValueAtTime(380, ctx.currentTime + .8); g.gain.value = 2.4; o.connect(f); f.connect(g); g.connect(salida); o.start();
 }

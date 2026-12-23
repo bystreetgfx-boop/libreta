@@ -256,13 +256,6 @@ diffuseColor.rgb=mix(vec3(.27,.20,.145)*(.62+.66*veta),vec3(.98,.64,.25),oro);`)
     },
     recoger() { if (!enMedalla) return; enMedalla = false; cielo.append(canvas); medir(); pintar(0); visible ? seguir() : parar(); },
     humor(h) { humor = h; if (quieto) pintar(9); }, hablar(seg) { habla = seg; if (quieto) pintar(0); },
-    /** su cara, en imagen, para las pantallas sin 3D */
-    retrato() {
-      const r2 = new T.WebGLRenderer({ alpha: true, antialias: true }), s = new T.Scene(), c = new T.PerspectiveCamera(24, 1, .1, 50), q = crearRemojo({ ORO, sombras: false }); try {
-        r2.setPixelRatio(1); r2.setSize(224, 224, false); r2.toneMapping = T.ACESFilmicToneMapping; r2.toneMappingExposure = 1.15; s.add(q.g); const a = new T.DirectionalLight(0xffe2b8, 3); a.position.set(-3, 4, 6); const b = new T.DirectionalLight(0xff9a50, 2); b.position.set(4, 2, -4); s.add(a, b, new T.AmbientLight(0xffe6c4, 1.1));
-        q.ya(humor); q.posar(2.2, .001, { humor, habla: humor > .3 ? .15 : 0, risa: humor >= 1 ? .7 : 0 }); q.g.rotation.y = -.12; c.position.set(0, 2.45, 7.1); c.lookAt(.08, 2.02, 0); r2.render(s, c); return r2.domElement.toDataURL('image/png');
-      } finally { s.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); r2.dispose(); r2.forceContextLoss(); }
-    },
     get info() { return { activa, calidad, yaw, tri: R.info.render.triangles, enMedalla }; },
   };
 }
