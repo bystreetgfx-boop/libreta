@@ -61,6 +61,8 @@
     <p class="err" id="codMsg" role="alert"></p>
     <button type="button" class="llano" id="crear">Crear una libreta nueva</button>
   </section>
+  <section id="yaHay" class="llave" hidden><h2>En este aparato ya hay una libreta</h2><p>Si creas otra, la que hay no se borra: se sigue abriendo con su enlace.</p><button type="button" id="yaAbre">Abrir la que hay</button><button type="button" class="llano" id="yaCrea">Crear otra</button></section>
+  <form id="nace" class="llave" hidden novalidate><h2>Crea tu libreta</h2><p>Sin registro ni contraseña. Empieza vacía y solo se abre con tu enlace.</p><label>¿Cómo te llamas?<input id="naceN" type="text" maxlength="24" autocomplete="given-name"></label><button>Crear mi libreta</button></form>
 
   <div id="app" hidden>
    <div data-v="inicio">
@@ -140,6 +142,8 @@
     <h2 class="tv">Ajustes</h2>
     <section class="ajustes">
       <ul>
+        <li data-privado><button type="button" id="invita"><b>Invitar a un amigo</b><span>Un enlace para que se cree la suya, vacía. Ni él ve la tuya ni tú la suya en la app</span></button></li>
+        <li data-privado><label><b>Cómo te llamo</b><input id="miNombre" type="text" maxlength="24" autocomplete="off"></label></li>
         <li data-privado><button type="button" id="vacila"><b>Enseñar la app</b><span>Un enlace para enseñarla a quien quieras, con datos inventados. No lleva nada tuyo</span></button></li>
         <li><button type="button" data-nuevo="csv"><b>Traer movimientos del banco</b><span>Desde el CSV que te descargas en su web. No repite los que ya tienes</span></button></li>
         <li><button type="button" id="expo"><b>Llevar a Excel</b><span>Todos tus movimientos en un archivo</span></button></li>
@@ -154,7 +158,7 @@
    </div>
   </div>
 </main>
-<footer><span data-privado>Gracias, Dios, por tanto</span></footer>
+<footer><span id="gracias" data-privado hidden>Gracias, Dios, por tanto</span></footer>
 
 <nav id="barraTabs" class="tabs" aria-label="Secciones" hidden>
   <button type="button" data-tab="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.500 12 4l9 7.500M6 10v10h12V10"/></svg>Inicio</button>
@@ -301,6 +305,13 @@
 <dialog id="dlgRep" aria-labelledby="drT"><form method="dialog" novalidate>
   <h2 tabindex="-1" id="drT"></h2><p id="drS" class="nota"></p><ul id="drL" class="recibo"></ul><p class="err"></p>
   <div class="acc"><button type="button" class="llano peligro" id="drD">Deshacer ingreso</button><button type="button" class="llano" id="drM">Guardar en una meta</button><button type="button" class="llano" id="drA">Repartir mis deudas</button><button type="button" data-cierra>Vale</button></div>
+</form></dialog>
+
+<dialog id="dlgEnlace" aria-labelledby="enlT"><form method="dialog" novalidate>
+  <h2 tabindex="-1" id="enlT"></h2><p>Este enlace es tu llave: <b>si lo pierdes, no se puede recuperar</b>, y quien lo tenga puede ver y cambiar tus cuentas.</p>
+  <button type="button" id="enlG">Guardar mi enlace</button><input id="enlU" type="text" readonly hidden aria-label="Tu enlace">
+  <p class="nota">Para tenerla como una app: en iPhone, Compartir y «Añadir a pantalla de inicio». En Android, el menú de tres puntos y «Añadir a pantalla de inicio». En el ordenador, guárdala en favoritos.</p>
+  <div class="acc"><button class="llano" id="enlOk" disabled>Ya lo he guardado</button></div>
 </form></dialog>
 
 <div id="ceremonia" class="ceremonia" role="dialog" aria-modal="true" aria-labelledby="cerT" hidden>

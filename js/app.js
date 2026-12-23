@@ -14,7 +14,8 @@ const escena = crearEscena($('escena'), { quieto }), fiesta = crearFiesta($('fie
 
 let L = { deudas: [], pagos: {}, ajustes: null }, R = null, V = {}, nube = null, claveActual = null;
 const muestra = /^#muestra/.test(location.hash), esDemo = muestra || location.hash === '#demo';   // la muestra es para enseñar: nunca mira si hay una libreta guardada
-const pablo = muestra ? '' : ', Pablo';
+let nombre = '', pablo = '', mia = false;                         // cada libreta guarda cómo llamar a su dueño; la primera, de antes de eso, es la de Pablo
+function ponNombre() { const n = V.banca?.nombre; mia = !esDemo && n === undefined && !!V.deudas; nombre = mia ? 'Pablo' : String(n ?? '').trim(); pablo = nombre && !muestra ? ', ' + nombre : ''; const g = $('gracias'); if (g) g.hidden = !mia; if ($('miNombre') && document.activeElement !== $('miNombre')) $('miNombre').value = nombre; }
 let firma = '', enCeremonia = false, mesVisto = null;
 
 /* ───────── pintar ───────── */
@@ -90,9 +91,9 @@ function contar(hasta, ms = 900) {
 function decir(t, mal = false) { const e = $('estado'); e.hidden = false; e.textContent = t; e.classList.toggle('mal', mal); }
 
 /* ───────── pagar ───────── */
-const FRASES = [`Bien hecho${pablo}`, `Uno menos${pablo}`, `Así se hace${pablo}`, 'Palabra cumplida', `Grande${pablo}`, 'Yo trabajo, yo consigo', 'Un paso más cerca', `Eso es${pablo}`, 'Pesa menos, ¿verdad?', `Vas en serio${pablo}`];
+const FRASES = () => [`Bien hecho${pablo}`, `Uno menos${pablo}`, `Así se hace${pablo}`, 'Palabra cumplida', `Grande${pablo}`, 'Yo trabajo, yo consigo', 'Un paso más cerca', `Eso es${pablo}`, 'Pesa menos, ¿verdad?', `Vas en serio${pablo}`];
 let bolsa = [];
-const frase = () => { if (!bolsa.length) bolsa = FRASES.slice(1).sort(() => Math.random() - .5); return bolsa.pop(); };
+const frase = () => { if (!bolsa.length) bolsa = FRASES().slice(1).sort(() => Math.random() - .5); return bolsa.pop(); };
 let primera = true, ultimaK = '', ultimaT = 0;
 
 const destino = () => { const b = ($('mini').classList.contains('ve') ? $('miniN') : $('barra')).getBoundingClientRect(), m = $('mini').classList.contains('ve'); return { x: m ? b.left + b.width / 2 : b.left + Math.max(b.width * R.parte, 6), y: b.top + b.height / 2 }; };
@@ -135,10 +136,10 @@ function alternarPago(k, origen) {
       if (i % 2 === 0) Son.moneda(i); $('queda').classList.remove('late'); void $('queda').offsetWidth; $('queda').classList.add('late');
     });
   }
-  if (!gorda) { placa(primera ? FRASES[0] : frase(), `${eur(importe)} menos a ${d.nombre}. Te quedan ${eur(resta)}`, deshacer); primera = false; return; }
+  if (!gorda) { placa(primera ? FRASES()[0] : frase(), `${eur(importe)} menos a ${d.nombre}. Te quedan ${eur(resta)}`, deshacer); primera = false; return; }
 
   const total = P.resumir(L).personas.find(p => p.id === id).total;
-  const c = cierraTodo ? { tipo: 'final', n: eur(0), t: `Eres libre${pablo}`, p: `${eur(R.total)} pagados con tu trabajo.${muestra ? '' : ' Gracias, Dios, por tanto.'}`, b: 'Disfrútalo' }
+  const c = cierraTodo ? { tipo: 'final', n: eur(0), t: `Eres libre${pablo}`, p: `${eur(R.total)} pagados con tu trabajo.${mia ? ' Gracias, Dios, por tanto.' : ''}`, b: 'Disfrútalo' }
     : cierraMes ? { tipo: 'mes', n: eur(mesA.suma), t: `${cap(nomMes(mesA))}, cumplido`, p: `Bien hecho${pablo}.${cierraPer ? ` Y ${d.nombre}, saldado.` : ''} Te quedan ${eur(resta)}.`, b: 'Seguir' }
     : { tipo: 'persona', n: eur(total), t: `${d.nombre}, saldado`, p: `Una deuda menos para siempre. Bien hecho${pablo}. Te quedan ${eur(resta)}.`, b: 'Seguir' };
   setTimeout(() => ceremonia(c, deshacer), quieto ? 0 : 1150);
@@ -333,9 +334,10 @@ $('ics').onclick = () => {
   a.href = u; a.download = 'mis-pagos.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 6e4);
   placa('Calendario listo', 'Abre el archivo para añadir los avisos', null, true);
 };
+const miEnlace = () => location.origin + location.pathname + '#k=' + claveActual;
 $('copiar').onclick = async () => {
   if (esDemo) return placa('Esto es una demostración', 'Tu enlace está en tu libreta', null, true);
-  const u = location.origin + location.pathname + '#k=' + claveActual;
+  const u = miEnlace();
   try { await navigator.clipboard.writeText(u); placa('Enlace copiado', 'Mándatelo a ti mismo y guárdalo', null, true); } catch { prompt('Copia tu enlace:', u); }
 };
 const verSonido = () => { $('sonido').setAttribute('aria-pressed', Son.activo); $('sonidoT').textContent = Son.activo ? 'Activado. Toca para silenciar' : 'Silenciado. Toca para activar'; };
@@ -375,7 +377,7 @@ const guardada = () => { try { return localStorage.getItem('libreta_k'); } catch
 const deEnlace = t => t.match(/(?:^|k=)([A-Za-z0-9]{24,64})(?:$|[^A-Za-z0-9])/)?.[1] ?? null;
 let monVista = null;
 const oyentes = {
-  datos(v, deNube) { const p = firma !== ''; V = v || {}; P.ponMoneda(P.divisa(V.banca?.moneda)); if (monVista !== P.moneda()) { monVista = P.moneda(); cifraVista = null; } L = P.normalizar(v); pintar(p || undefined); banca.pintar(V, deNube); },
+  datos(v, deNube) { const p = firma !== ''; V = v || {}; ponNombre(); P.ponMoneda(P.divisa(V.banca?.moneda)); if (monVista !== P.moneda()) { monVista = P.moneda(); cifraVista = null; } L = P.normalizar(v); pintar(p || undefined); banca.pintar(V, deNube); },
   estado(tipo, x) {
     const e = $('estado'); e.classList.toggle('fijo', tipo === 'error' || tipo === 'pendiente' || (tipo === 'demo' && !muestra));
     if (tipo === 'error') return decir(/permission/i.test(x) ? 'No se pudo guardar o leer: la libreta ha rechazado el acceso. Comprueba que el enlace está entero.' : 'No llego a los datos. Revisa internet y vuelve a abrir la página.', true);
@@ -391,13 +393,32 @@ function abrir(k) {
   if (deEnlace(location.hash) !== k) history.replaceState(null, '', '#k=' + k);
   $('llave').hidden = true; decir('Cargando tus datos…'); nube = abrirLibreta(k, oyentes);
 }
-$('crear').onclick = () => abrir(nuevaClave());
+/* libreta nueva: nombre, y antes de seguir, guardar el enlace (es la única llave) */
+$('crear').onclick = () => pideNombre();
+function pideNombre() { $('estado').hidden = true; $('llave').hidden = $('yaHay').hidden = true; $('nace').hidden = false; $('naceN').focus(); }
+$('nace').onsubmit = e => {
+  e.preventDefault(); const n = $('naceN').value.trim().slice(0, 24); $('nace').hidden = true; abrir(nuevaClave()); nube.escribir({ 'banca/nombre': n });
+  $('enlT').textContent = `Tu libreta está lista${n ? ', ' + n : ''}`; $('enlOk').disabled = true; $('dlgEnlace').showModal(); $('enlT').focus();
+};
+$('dlgEnlace').addEventListener('cancel', e => { if ($('enlOk').disabled) e.preventDefault(); });
+$('enlG').onclick = async () => {
+  const u = miEnlace(); $('enlOk').disabled = false; $('enlU').hidden = false; $('enlU').value = u;
+  try { if (navigator.share && matchMedia('(pointer:coarse)').matches) return void await navigator.share({ title: 'Mi libreta', url: u }); await navigator.clipboard.writeText(u); $('enlG').textContent = 'Copiado. Pégalo en un sitio seguro'; } catch { $('enlU').select(); }
+};
+$('miNombre')?.addEventListener('change', () => { const n = $('miNombre').value.trim().slice(0, 24); if (n !== nombre) nube.escribir({ 'banca/nombre': n }); });
+$('invita')?.addEventListener('click', async () => {
+  const u = new URL('nueva/', location.origin + location.pathname).href, d = { title: 'Libreta', text: 'Créate tu libreta para llevar tus cuentas', url: u };
+  try { if (navigator.share && matchMedia('(pointer:coarse)').matches) return void await navigator.share(d); await navigator.clipboard.writeText(u); placa('Invitación copiada', 'Crea una libreta vacía, sin nada tuyo', null, true); } catch (e) { if (e.name !== 'AbortError') prompt('Copia el enlace:', u); }
+});
 $('fCod').onsubmit = e => { e.preventDefault(); const k = deEnlace($('codigo').value.trim()); if (!k) { $('codMsg').textContent = 'Ese enlace no vale. Pégalo entero, con todo lo que va después de #k=.'; return; } abrir(k); };
 addEventListener('hashchange', () => { if (location.hash === '#demo' || muestra || esDemo || deEnlace(location.hash) !== claveActual) location.reload(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && firma && !enCeremonia) { pintar(); banca.pintar(V); } });   // «faltan N días» al día
 
 if (muestra) for (const x of document.querySelectorAll('[data-privado]')) x.remove();
 if (esDemo) { if (!muestra) { $('demoT').textContent = 'Volver a mi libreta'; $('demoS').textContent = 'Salir de la demostración'; } nube = abrirDemo(oyentes); }
+else if (location.hash === '#nueva') { // una invitación nunca abre sola la libreta que ya hubiera en este aparato
+  $('estado').hidden = true; if (guardada()) { $('yaHay').hidden = false; $('yaAbre').onclick = () => { $('yaHay').hidden = true; abrir(guardada()); }; $('yaCrea').onclick = pideNombre; } else pideNombre();
+}
 else { const k = deEnlace(location.hash) ?? guardada(); if (k) abrir(k); else { $('estado').hidden = true; $('llave').hidden = false; } }
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

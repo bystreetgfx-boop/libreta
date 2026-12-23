@@ -3,6 +3,7 @@
 Finanzas personales claras: lo que tienes, lo que entra, lo que pagas y lo que te queda cada mes, línea a línea y en cualquier divisa. Con plan de deudas y una fiesta en cada pago. Ninguna cifra sale de algo que no se haya apuntado. HTML, CSS y JavaScript a pelo: sin framework ni compilación. Para el 3D, [three.js](https://threejs.org) recortado (`lib/three.js`).
 
 - **Datos.** Firebase Realtime Database, ruta `libretas/<código>`; nunca en este repo. El código secreto va en el enlace (`#k=...`): quien lo tenga puede ver y editar la libreta.
+- **Libreta nueva.** `/nueva/` lleva a `#nueva`: pide el nombre, crea una vacía con su propio código y obliga a guardar el enlace.
 - **Divisas.** Cada importe se guarda en la suya (sin `mon`, es euro); al leer, todo pasa a la divisa principal. Cambio diario de [Exchange Rate API](https://www.exchangerate-api.com); sin red, el último bajado o el de `js/cambios.js`.
 - **Sin conexión.** Abre igual, y los cambios esperan en una cola local hasta que vuelve la red.
 - **Muestra para enseñar.** `/demo/` lleva a `#muestra`: datos inventados, en memoria, sin acceso a ninguna libreta guardada. `#demo` es lo mismo, pero con botón para volver a la tuya.

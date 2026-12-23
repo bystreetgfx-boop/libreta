@@ -138,6 +138,8 @@ footer{text-align:center;font-style:italic;color:var(--arena);padding:0 20px cal
 /* formularios */
 .llave{max-width:440px;margin:0 auto 60px;text-align:center;display:grid;gap:14px}
 .llave form{display:grid;gap:10px}
+#yaHay,#nace{margin-top:26px}#nace label{text-align:left}
+.ajustes li input[type=text]{margin-top:8px}
 input,select{width:100%;min-height:48px;padding:10px 12px;border:1px solid rgba(230,191,114,.4);border-radius:8px;background:#0d0905;font-size:20px}
 input[aria-invalid=true]{border-color:var(--brasa)}
 label,legend{color:var(--arena);font-size:18px}label{display:grid;gap:5px}
