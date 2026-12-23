@@ -203,9 +203,9 @@ diffuseColor.rgb=mix(vec3(.27,.20,.145)*(.62+.66*veta),vec3(.98,.64,.25),oro);`)
     R.render(S, cam);
   }
   function paso(a) {
-    raf = 0; const dt = Math.min((a - (ult || a - 16)) / 1000, .05); ult = a; t += dt; n0++;
-    if (n0 > 90 && !enMedalla) { if (dt > .028) lentos++; else if (lentos > 0) lentos -= .5; if (lentos > 45 && calidad > .55) { calidad *= .8; lentos = 0; medir(); } }
-    pintar(dt); seguir();
+    raf = 0; const dt = Math.min((a - (ult || a - 16)) / 1000, .1); ult = a; t += dt; n0++;
+    if (n0 > 90 && !enMedalla) { if (dt > .042 && dt < .1) lentos++; else if (lentos > 0) lentos -= .5; if (lentos > 45 && calidad > .55) { calidad *= .8; lentos = 0; medir(); } }
+    pintar(Math.min(dt, .05)); seguir();
   }
   const seguir = () => { if (!quieto && (visible || enMedalla) && !document.hidden && !raf) raf = requestAnimationFrame(paso); };
   const parar = () => { cancelAnimationFrame(raf); raf = 0; ult = 0; };

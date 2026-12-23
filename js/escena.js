@@ -88,7 +88,8 @@ export function crearEscena(canvas, { quieto = false } = {}) {
   function cuadro(ahora) {
     raf = 0; const dt = Math.min((ahora - (ult || ahora)) / 1000, .1); ult = ahora; t += dt;
     // si el móvil no llega, baja la resolución antes que los fotogramas
-    if (dt > .028) lentos++; else if (lentos > 0) lentos -= .5;
+    if (dt > .042 && dt < .1) lentos++;   // 30 fps es el ahorro de batería del móvil, no lentitud
+    else if (lentos > 0) lentos -= .5;
     if (lentos > 40 && calidad > .4) { calidad *= .75; lentos = 0; medir(); }
     luz += (luzMeta - luz) * Math.min(dt * 1.4, 1); pulso = Math.max(0, pulso - dt * .62);
     rx += (mx - rx) * Math.min(dt * 3, 1); ry += (my - ry) * Math.min(dt * 3, 1);
