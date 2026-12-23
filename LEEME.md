@@ -17,7 +17,9 @@ Finanzas personales claras: lo que tienes, lo que entra, lo que pagas y lo que t
 | `js/datos.js` | Nube, copia local y cola de cambios |
 | `js/escena.js` | Shader WebGL que mueve mar, nubes y luz sobre la foto (`img/mascara.png`: rojo mar, verde cielo, azul columnas) |
 | `js/tres.js` | Templo, corona y moneda en 3D, iluminados por la propia foto |
-| `js/piscina.js` | El premio al llegar a cero: piscina, jacuzzi y Don Remojo, en 3D. Se carga solo al abrirla |
+| `js/remojo.js` | Don Remojo en 3D: cuerpo, cara y humor (0 a 1, la parte de deudas pagada) |
+| `js/remojo-dice.js` | Lo que dice, según cómo vayas |
+| `js/piscina.js` | La piscina que se llena con cada pago, los chorros y las volteretas |
 | `js/fiesta.js` | Partículas en canvas 2D |
 | `js/sonido.js` | Campanas sintetizadas con Web Audio |
 | `js/app.js` | Pantalla e interacción |

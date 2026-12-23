@@ -41,6 +41,7 @@
     <p id="bS"></p>
     <button type="button" id="bL" class="cambia"></button>
   </div>
+  <button type="button" class="mascota" data-v="inicio" data-remojo aria-label="Don Remojo. Tócalo para que te diga algo"><span id="masc"></span><span class="suya" role="status"></span></button>
   <div data-v="deudas"><div class="cifra" id="cifra" hidden>
     <p id="quedaT">Te queda por pagar</p>
     <p class="n" id="queda">0 €</p>
@@ -95,6 +96,7 @@
 
    <div data-v="mov" class="vista" hidden>
     <h2 class="tv">Movimientos</h2>
+    <button type="button" class="charla" data-remojo><img class="cara" alt="Don Remojo" hidden><span class="suya"></span></button>
     <div id="mBar" class="mbar" role="group" aria-label="Elegir mes"></div>
     <p class="leyenda"><i class="in"></i>Entra<i class="ga"></i>Sale</p>
     <section aria-labelledby="mT"><h2 id="mT"></h2><dl id="mF" class="cifras"></dl><ul id="mC" class="cats"></ul></section>
@@ -104,6 +106,7 @@
 
    <div data-v="prev" class="vista" hidden>
     <h2 class="tv">Previsión</h2>
+    <button type="button" class="charla" data-remojo><img class="cara" alt="Don Remojo" hidden><span class="suya"></span></button>
     <p id="pSin" class="nota">Dime cuánto dinero tienes en Inicio y aquí verás cómo te irá los próximos tres meses.</p>
     <div id="pCon">
      <section aria-label="Saldo previsto"><p id="pD" class="grande" role="status"></p><div id="pR" class="lectura"></div><div id="pC" class="curva" role="slider" tabindex="0" aria-label="Saldo previsto por día" aria-valuemin="0" aria-valuenow="0"></div>
@@ -116,6 +119,8 @@
    </div>
 
    <div data-v="deudas" hidden>
+    <button type="button" class="charla" data-remojo><img class="cara" alt="Don Remojo" hidden><span class="suya"></span></button>
+    <section><button type="button" class="premio" id="premio" data-piscina><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16c2 0 2 1.500 4 1.500S8 16 10 16s2 1.500 4 1.500S16 16 18 16s2 1.500 4 1.500M2 20.500c2 0 2 1.500 4 1.500s2-1.500 4-1.500 2 1.500 4 1.500 2-1.500 4-1.500 2 1.500 4 1.500M8 14V5a2.500 2.500 0 0 1 5 0M16 14V5a2.500 2.500 0 0 1 5 0M8 8h8M8 11.500h8"/></svg><span><b id="preB"></b><small id="preS"></small></span></button></section>
     <p id="sinDeudas" class="nota" hidden>No hay deudas apuntadas. Si tienes alguna, añádela y dime en cuántos meses la quieres pagar.</p>
     <section class="mesames" aria-label="Pagos de cada mes">
       <div class="pista" id="pista" tabindex="-1"></div>
@@ -127,7 +132,6 @@
       <button type="button" class="llano" data-abre="deuda">Añadir una deuda</button>
     </section>
 
-    <section><button type="button" class="premio" id="premio" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16c2 0 2 1.500 4 1.500S8 16 10 16s2 1.500 4 1.500S16 16 18 16s2 1.500 4 1.500M2 20.500c2 0 2 1.500 4 1.500s2-1.500 4-1.500 2 1.500 4 1.500 2-1.500 4-1.500 2 1.500 4 1.500M8 14V5a2.500 2.500 0 0 1 5 0M16 14V5a2.500 2.500 0 0 1 5 0M8 8h8M8 11.500h8"/></svg><span><b id="preB"></b><small id="preS"></small></span></button></section>
 
     <section class="ajustes" aria-labelledby="ajT">
       <h2 id="ajT">Tu plan de deudas</h2>
@@ -326,10 +330,10 @@
 
 <div id="pisc" class="pisc" role="dialog" aria-modal="true" aria-labelledby="piscT" hidden>
   <h2 id="piscT"></h2><p id="boc" class="boc" role="status"></p>
-  <div class="pie"><p>Toca el agua, o a Don Remojo</p><button type="button" id="piscX">Salir del agua</button></div>
+  <div class="pie"><p id="piscP"></p><button type="button" id="piscX">Salir del agua</button></div>
 </div>
 
-<div id="placa" class="placa" role="status" aria-live="polite"><div><b id="plT"></b><span id="plS"></span></div><button type="button" id="plD">Deshacer</button></div>
+<div id="placa" class="placa" role="status" aria-live="polite"><img class="cara" id="plC" alt="" hidden><div><b id="plT"></b><span id="plS"></span></div><button type="button" id="plD">Deshacer</button></div>
 <canvas id="fiesta" aria-hidden="true"></canvas>
 <noscript>Activa JavaScript para abrir la libreta.</noscript>
 </body>

@@ -1,11 +1,12 @@
 // Lo que es 3D de verdad: el templo (una columna por mes, piedra que se vuelve oro), la corona y la moneda de las ceremonias.
 // El plano z=0 coincide con los píxeles de la página, así que cada pieza se coloca leyendo la caja de su elemento HTML.
 import * as T from '../lib/three.js';
+import { crearRemojo, junta, M as mat, torno } from './remojo.js';
 
 const DIST = 1500, TAU = Math.PI * 2, suave = (a, b, v, dt) => a + (b - a) * (1 - Math.exp(-v * dt));
 const HOR = -.27, INCL = .12;                                                // giro de reposo: se le ve el costado
 
-export function crearTres({ cielo, templo, corona, foto, quieto }) {
+export function crearTres({ cielo, templo, corona, mascota, foto, quieto }) {
   const canvas = document.createElement('canvas'); canvas.className = 'tres'; canvas.setAttribute('aria-hidden', 'true');
   const R = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
   R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.12; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
@@ -110,6 +111,16 @@ diffuseColor.rgb=mix(vec3(.27,.20,.145)*(.62+.66*veta),vec3(.98,.64,.25),oro);`)
     const c = new T.Mesh(T.mergeGeometries(g), m), j = new T.Mesh(T.mergeGeometries(gemas), RUBI); c.position.y = j.position.y = -alto / 2; gCor.add(c, j);
   }
 
+  /* Don Remojo en su barreño: el agua sube con lo pagado */
+  const rem = crearRemojo({ ORO, sombras: false }), gM = new T.Group(); S.add(gM); gM.add(rem.g); rem.g.position.y = -.12; let humor = 0, habla = 0, aguaM; gM.visible = false;
+  { const b = (g, m) => { const o = new T.Mesh(g, m); gM.add(o); return o; }; b(torno([[.98, -.62], [1.30, .30], [1.36, .36], [1.30, .42], [1.22, .36], [.94, -.55], [0, -.55]], 56), mat(0xa86a3a, .62, 0, { side: T.DoubleSide })); b(junta([[1.07, -.34], [1.23, .10]].map(([r, y]) => new T.TorusGeometry(r, .035, 10, 60).rotateX(Math.PI / 2).translate(0, y, 0))), ORO); { const l = []; for (let i = 0; i < 22; i++) { const a = i / 22 * TAU; l.push(new T.BoxGeometry(.012, .92, .012).rotateZ(-.33).translate(1.155, -.14, 0).rotateY(a)); } b(junta(l), mat(0x5c3417, .8)); } aguaM = b(new T.CircleGeometry(1, 48).rotateX(-Math.PI / 2), mat(0x4fc3cf, .06, .1, { transparent: true, opacity: .88 })); }
+  const burM = new T.InstancedMesh(new T.SphereGeometry(.07, 10, 8), mat(0xffffff, .05, 0, { transparent: true, opacity: .7 }), 26), OM = new T.Object3D(); burM.frustumCulled = false; gM.add(burM);
+  function moverMascota(dt) {
+    habla = Math.max(0, habla - dt); const y = -.42 + .66 * Math.min(1, humor * 1.15 + .02), r = 1.0 + (y + .55) * .33; aguaM.position.y = y + Math.sin(t * 2) * .008; aguaM.scale.set(r, 1, r);
+    for (let i = 0; i < 26; i++) { const u = (t * (.4 + i % 5 * .12) + i * .618) % 1, a = i * 2.4, q = r * .92 * Math.sqrt((i + .5) / 26); OM.position.set(Math.cos(a) * q, y + u * .05, Math.sin(a) * q); OM.scale.setScalar(i < 26 * humor ? Math.sin(u * Math.PI) * 1.2 + .001 : .001); OM.updateMatrix(); burM.setMatrixAt(i, OM.matrix); } burM.instanceMatrix.needsUpdate = true;
+    rem.posar(t, dt, { humor, habla, risa: humor >= 1 ? Math.min(1, habla) : 0 }); gM.rotation.set(.16, -.16 + mx * .5, 0);
+  }
+
   /* moneda de las ceremonias */
   const M = new T.Scene(); M.environment = entorno; M.environmentIntensity = 1.9; const camM = new T.PerspectiveCamera(26, 1, .1, 50); camM.position.z = 5.6;
   const lm = new T.DirectionalLight(0xffe8c0, 2.4); lm.position.set(-2, 3, 4); M.add(lm);
@@ -150,7 +161,8 @@ diffuseColor.rgb=mix(vec3(.27,.20,.145)*(.62+.66*veta),vec3(.98,.64,.25),oro);`)
     const b0 = cielo.getBoundingClientRect(), co = corona.getBoundingClientRect();
     const rc = co.width * .43; if (rc !== medir.rc) { medir.rc = rc; construirCorona(rc); }
     gCor.position.set(co.left + co.width / 2 - b0.left - W / 2, H / 2 - (co.top + co.height / 2 - b0.top), 0);
-    if (!templo.offsetParent) { activa = giro.visible = false; document.documentElement.classList.add('con3d'); return; }   // en Inicio solo se ve la corona
+    const mo = mascota.getBoundingClientRect(); gM.visible = mo.width > 0; if (gM.visible) { const k = mo.height / 3.55; gM.scale.setScalar(k); gM.position.set(mo.left + mo.width / 2 - b0.left - W / 2, H / 2 - (mo.bottom - b0.top) + k * .86, 0); }
+    if (!templo.offsetParent) { luz.position.set(gM.position.x - 420, gM.position.y + 620, 760); luz.target.position.copy(gM.position); contra.position.set(gM.position.x + 500, gM.position.y + 300, -500); contra.target.position.copy(gM.position); activa = giro.visible = false; document.documentElement.classList.add('con3d'); return; }   // en Inicio solo se ve la corona
     const cs = [...templo.querySelectorAll('.col')], cabe = cs.length && templo.scrollWidth <= templo.clientWidth + 2;
     activa = !!cabe; document.documentElement.classList.toggle('con3d', activa); giro.visible = activa; if (!activa) { G = null; firma = ''; return; }
     const cj = cs.map(c => c.querySelector('svg').getBoundingClientRect()), paso = cs[0].getBoundingClientRect().width, h = cj[0].height, medio = (cj[0].left + cj[cj.length - 1].right) / 2, f = [cs.length, paso, h].join();
@@ -201,7 +213,7 @@ diffuseColor.rgb=mix(vec3(.27,.20,.145)*(.62+.66*veta),vec3(.98,.64,.25),oro);`)
     }
     giro.rotation.set(INCL + Math.min(scrollY, 500) * .0005, yaw, 0, 'XYZ');
     cv *= Math.exp(-1.1 * dt); cg += (quieto ? 0 : .55 + cv) * dt; gCor.rotation.set(.24, cg, Math.sin(t * .8) * .05);
-    R.render(S, cam);
+    if (gM.visible) moverMascota(dt); R.render(S, cam);
   }
   function paso(a) {
     raf = 0; const dt = Math.min((a - (ult || a - 16)) / 1000, .1); ult = a; t += dt; n0++;
@@ -243,6 +255,14 @@ diffuseColor.rgb=mix(vec3(.27,.20,.145)*(.62+.66*veta),vec3(.98,.64,.25),oro);`)
       acunar(txt); enMedalla = true; mt = 0; mg = mv = 0; caja3d.append(canvas); medir(); pintar(quieto ? 9 : 0); seguir();
     },
     recoger() { if (!enMedalla) return; enMedalla = false; cielo.append(canvas); medir(); pintar(0); visible ? seguir() : parar(); },
+    humor(h) { humor = h; if (quieto) pintar(9); }, hablar(seg) { habla = seg; if (quieto) pintar(0); },
+    /** su cara, en imagen, para las pantallas sin 3D */
+    retrato() {
+      const r2 = new T.WebGLRenderer({ alpha: true, antialias: true }), s = new T.Scene(), c = new T.PerspectiveCamera(24, 1, .1, 50), q = crearRemojo({ ORO, sombras: false }); try {
+        r2.setPixelRatio(1); r2.setSize(224, 224, false); r2.toneMapping = T.ACESFilmicToneMapping; r2.toneMappingExposure = 1.15; s.add(q.g); const a = new T.DirectionalLight(0xffe2b8, 3); a.position.set(-3, 4, 6); const b = new T.DirectionalLight(0xff9a50, 2); b.position.set(4, 2, -4); s.add(a, b, new T.AmbientLight(0xffe6c4, 1.1));
+        q.ya(humor); q.posar(2.2, .001, { humor, habla: humor > .3 ? .15 : 0, risa: humor >= 1 ? .7 : 0 }); q.g.rotation.y = -.12; c.position.set(0, 2.45, 7.1); c.lookAt(.08, 2.02, 0); r2.render(s, c); return r2.domElement.toDataURL('image/png');
+      } finally { s.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); r2.dispose(); r2.forceContextLoss(); }
+    },
     get info() { return { activa, calidad, yaw, tri: R.info.render.triangles, enMedalla }; },
   };
 }

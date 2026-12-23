@@ -35,5 +35,19 @@ export function agua() {
   g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(.5, ctx.currentTime + 2); o.connect(f); f.connect(g); g.connect(salida); o.start(); l.start();
   return () => { g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, .2); o.stop(ctx.currentTime + 1); l.stop(ctx.currentTime + 1); };
 }
-export function voz(txt) { try { const s = window.speechSynthesis; if (!activo || !s) return; s.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'es-ES'; u.voice = s.getVoices().find(v => v.lang === 'es-ES') || s.getVoices().find(v => v.lang.startsWith('es')) || null; u.pitch = .55; u.rate = .95; s.speak(u); } catch { /* sin voz, queda el bocadillo */ } }
+export function voz(txt) { try { const s = window.speechSynthesis; if (!activo || !s) return; s.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'es-ES'; u.voice = s.getVoices().find(v => v.lang === 'es-ES') || s.getVoices().find(v => v.lang.startsWith('es')) || null; u.pitch = .3; u.rate = .92; s.speak(u); } catch { /* sin voz, queda el bocadillo */ } }
 export function callar() { try { window.speechSynthesis?.cancel(); } catch { /* da igual */ } }
+/** «Ja, ja, ja», grave: una garganta sintética (zumbido de 90 Hz por los formantes de la «a») con su soplo de «j». */
+export function risa(n = 6) {
+  if (!lista()) return; const t0 = ctx.currentTime + .05, m = ctx.createGain(); m.gain.value = 2.6; m.connect(salida);
+  const nb = ctx.createBuffer(1, ctx.sampleRate * .12, ctx.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  for (let i = 0; i < n; i++) {
+    const t = t0 + i * .235 + (i > 3 ? (i - 3) * .03 : 0), dur = i === n - 1 ? .34 : .17, f0 = (i === 0 ? 104 : 98 - i * 3.2), v = 1 - i * .07;
+    const j = ctx.createBufferSource(), jf = ctx.createBiquadFilter(), jg = ctx.createGain(); j.buffer = nb; jf.type = 'bandpass'; jf.frequency.value = 1300; jf.Q.value = .8; jg.gain.setValueAtTime(.16 * v, t); jg.gain.exponentialRampToValueAtTime(.001, t + .07); j.connect(jf); jf.connect(jg); jg.connect(m); j.start(t);
+    const e = ctx.createGain(); e.gain.setValueAtTime(0, t + .035); e.gain.linearRampToValueAtTime(v, t + .06); e.gain.setValueAtTime(v, t + dur * .6); e.gain.exponentialRampToValueAtTime(.001, t + dur + .05); e.connect(m);
+    for (const [tipo, k, g] of [['sawtooth', 1, .5], ['square', .5, .16]]) { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = tipo; o.frequency.setValueAtTime(f0 * k * 1.12, t); o.frequency.exponentialRampToValueAtTime(f0 * k * .86, t + dur + .05); og.gain.value = g; o.connect(og); for (const [f, q, a] of [[640, 5, 1], [1050, 7, .55], [2350, 9, .16], [180, 1, .5]]) { const b = ctx.createBiquadFilter(), bg = ctx.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; bg.gain.value = a; og.connect(b); b.connect(bg); bg.connect(e); } o.start(t); o.stop(t + dur + .08); }
+  }
+}
+export function chapuzon() {
+  if (!lista()) return; const n = ctx.sampleRate, b = ctx.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / n * 5.5); const o = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.buffer = b; f.type = 'lowpass'; f.frequency.setValueAtTime(4200, ctx.currentTime); f.frequency.exponentialRampToValueAtTime(380, ctx.currentTime + .8); g.gain.value = 2.4; o.connect(f); f.connect(g); g.connect(salida); o.start();
+}
