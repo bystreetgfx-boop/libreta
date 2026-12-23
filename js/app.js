@@ -62,6 +62,7 @@ function pintar(antes) {
   $('quedaT').textContent = R.total && !R.resta ? 'Deudas pendientes' : 'Te queda por pagar';
   $('pagadoTxt').textContent = `Pagado ${eur(R.pagado)} de ${eur(R.total)}`;
   $('barra').firstChild.style.width = $('miniB').style.width = R.parte * 100 + '%'; $('barra').setAttribute('aria-valuenow', Math.round(R.parte * 100));
+  $('premio').hidden = !R.total; $('premio').classList.toggle('abierta', !R.resta); $('preB').textContent = R.resta ? 'Tu piscina te espera' : 'Ir a la piscina'; $('preS').textContent = R.resta ? `Con jacuzzi y anfitrión. Se abre cuando debas 0: te quedan ${eur(R.resta)}` : 'Te la has ganado';
   $('ajF').textContent = L.ajustes ? `Ahora, el día ${L.ajustes.dia} de cada mes` : 'Aún sin fecha';
   escena.luz(R.parte); ver3d();
   if (antes === undefined || !esperaMonedas) contar(R.resta);
@@ -139,7 +140,7 @@ function alternarPago(k, origen) {
   if (!gorda) { placa(primera ? FRASES()[0] : frase(), `${eur(importe)} menos a ${d.nombre}. Te quedan ${eur(resta)}`, deshacer); primera = false; return; }
 
   const total = P.resumir(L).personas.find(p => p.id === id).total;
-  const c = cierraTodo ? { tipo: 'final', n: eur(0), t: `Eres libre${pablo}`, p: `${eur(R.total)} pagados con tu trabajo.${mia ? ' Gracias, Dios, por tanto.' : ''}`, b: 'Disfrútalo' }
+  const c = cierraTodo ? { tipo: 'final', n: eur(0), t: `Eres libre${pablo}`, p: `${eur(R.total)} pagados con tu trabajo.${mia ? ' Gracias, Dios, por tanto.' : ''}`, b: 'A la piscina' }
     : cierraMes ? { tipo: 'mes', n: eur(mesA.suma), t: `${cap(nomMes(mesA))}, cumplido`, p: `Bien hecho${pablo}.${cierraPer ? ` Y ${d.nombre}, saldado.` : ''} Te quedan ${eur(resta)}.`, b: 'Seguir' }
     : { tipo: 'persona', n: eur(total), t: `${d.nombre}, saldado`, p: `Una deuda menos para siempre. Bien hecho${pablo}. Te quedan ${eur(resta)}.`, b: 'Seguir' };
   setTimeout(() => ceremonia(c, deshacer), quieto ? 0 : 1150);
@@ -176,12 +177,32 @@ function ceremonia(c, deshacer) {
     cierra = null; tres?.recoger(); $('ceremonia').hidden = true; enCeremonia = false; document.documentElement.style.overflow = '';
     for (const x of document.querySelectorAll('header.cielo,main,footer,#barraTabs')) x.inert = false;
     pintar(); if (c.tipo === 'mes' && !c.banca && R.proximo) { irAMes(R.proximo.mes); $('pista').scrollIntoView({ block: 'start', behavior: quieto ? 'instant' : 'smooth' }); }
-    if (c.tipo === 'final') scrollTo({ top: 0, behavior: 'smooth' });
+    if (c.tipo === 'final') { scrollTo({ top: 0 }); irPiscina(); }
     if (!c.banca) placa('Guardado', `Te quedan ${eur(R.resta)}`, deshacer, true);
   };
 }
 $('cerOk').onclick = () => cierra?.();
 addEventListener('keydown', e => { if (e.key === 'Escape') cierra?.(); if (e.key === 'Tab' && cierra) { e.preventDefault(); $('cerOk').focus(); } });
+
+/* ───────── el premio: la piscina ───────── */
+const DICE = ['Bien hecho, chaval', 'Ni un euro debes. Ni uno', 'El agua está a 38 grados. Te lo has ganado', 'Lo que pagabas, ahora es tuyo', 'Pide otro coco, que invita la casa'];
+let pisc = null, dice = 0, calla = 0, sinAgua = null, yaVoy = false;
+function habla() {
+  const t = DICE[dice++ % DICE.length], b = $('boc'); clearTimeout(calla); b.classList.remove('ve'); void b.offsetWidth; b.textContent = t; const p = pisc.boca(); b.style.left = p.x + 'px'; b.style.top = p.y + 'px'; b.classList.add('ve');
+  pisc.hablar(.7 + t.length * .055); Son.voz(t); fiesta.chispas(p.x, p.y + 150, 26, .9); navigator.vibrate?.([14, 30, 22]); calla = setTimeout(() => b.classList.remove('ve'), 4200 + t.length * 30);
+}
+async function irPiscina() {
+  if (pisc || yaVoy) return; yaVoy = true; const alto = scrollY; dice = 0; Son.voz(' ');                    // el iPhone solo deja hablar si empieza en un toque
+  const caja = $('pisc'); caja.hidden = false; document.body.classList.add('en-piscina'); $('piscT').textContent = R.resta ? 'Así será' : `Eres libre${pablo}`; $('piscX').focus({ preventScroll: true });
+  $('piscX').onclick = () => { clearTimeout(calla); Son.callar(); sinAgua?.(); sinAgua = null; pisc?.cerrar(); pisc = null; yaVoy = false; fiesta.parar(); $('boc').classList.remove('ve'); caja.hidden = true; document.body.classList.remove('en-piscina'); scrollTo({ top: alto, behavior: 'instant' }); pintar(); };
+  try {
+    const foto = new Image(); foto.src = 'img/atardecer.jpg'; const [{ abrirPiscina }] = await Promise.all([import('./piscina.js'), foto.decode()]); if (caja.hidden) return;
+    pisc = abrirPiscina({ caja, foto, quieto, alTocarCoco: habla }); sinAgua = Son.agua(); if (!quieto) { fiesta.fuegos(4); fiesta.lluvia(2.4); }
+    setTimeout(() => pisc && habla(), quieto ? 100 : 2300);
+  } catch (e) { console.info('Sin piscina 3D:', e.message); $('piscT').textContent = `Bien hecho, chaval. Eres libre${pablo}`; }
+}
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pisc').hidden) $('piscX').click(); });
+$('premio').onclick = () => !R.resta || esDemo ? irPiscina() : placa('Aún está cerrada', `Se abre cuando pagues los ${eur(R.resta)}. Para verla ya: Ajustes, «Probar las celebraciones»`, null, true);
 
 /* ───────── moverse por los meses ───────── */
 function marcarMes(mes) {

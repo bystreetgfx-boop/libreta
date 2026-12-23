@@ -127,6 +127,8 @@
       <button type="button" class="llano" data-abre="deuda">Añadir una deuda</button>
     </section>
 
+    <section><button type="button" class="premio" id="premio" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16c2 0 2 1.500 4 1.500S8 16 10 16s2 1.500 4 1.500S16 16 18 16s2 1.500 4 1.500M2 20.500c2 0 2 1.500 4 1.500s2-1.500 4-1.500 2 1.500 4 1.500 2-1.500 4-1.500 2 1.500 4 1.500M8 14V5a2.500 2.500 0 0 1 5 0M16 14V5a2.500 2.500 0 0 1 5 0M8 8h8M8 11.500h8"/></svg><span><b id="preB"></b><small id="preS"></small></span></button></section>
+
     <section class="ajustes" aria-labelledby="ajT">
       <h2 id="ajT">Tu plan de deudas</h2>
       <ul>
@@ -320,6 +322,11 @@
     <h2 id="cerT"></h2><p id="cerP"></p>
     <button type="button" id="cerOk">Seguir</button>
   </div>
+</div>
+
+<div id="pisc" class="pisc" role="dialog" aria-modal="true" aria-labelledby="piscT" hidden>
+  <h2 id="piscT"></h2><p id="boc" class="boc" role="status"></p>
+  <div class="pie"><p>Toca el agua, o a Don Remojo</p><button type="button" id="piscX">Salir del agua</button></div>
 </div>
 
 <div id="placa" class="placa" role="status" aria-live="polite"><div><b id="plT"></b><span id="plS"></span></div><button type="button" id="plD">Deshacer</button></div>

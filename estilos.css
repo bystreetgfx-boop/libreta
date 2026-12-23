@@ -275,6 +275,18 @@ details summary{color:var(--oro);cursor:pointer;padding:8px 0;font-size:19px}det
 .cer p{font-size:22px;animation:sube .6s .65s var(--sale) both;text-wrap:balance}
 .cer button{margin-top:14px;min-width:170px;animation:sube .6s .95s var(--sale) both}
 @keyframes sube{from{transform:translateY(18px);opacity:0}}
+/* la piscina */
+.pisc{position:fixed;inset:0;z-index:45;background:#d9803a;overflow:hidden;animation:aparece .6s both}
+.pisc>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.pisc::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(74,26,0,.72),transparent 19%,transparent 76%,rgba(58,22,2,.82))}
+.pisc h2{position:absolute;z-index:1;left:20px;right:20px;top:calc(env(safe-area-inset-top,0px) + 20px);text-align:center;font-size:clamp(27px,7.6vw,46px);color:#fff3d2;text-shadow:0 2px 14px #5a2200cc,0 0 40px #7a3000aa;pointer-events:none}
+.boc{position:absolute;z-index:2;max-width:min(300px,78vw);width:max-content;padding:13px 20px;border-radius:20px;background:#fffaf0;color:#2a1a08;font:600 22px/1.2 var(--tit);text-align:center;box-shadow:0 10px 30px #0006;transform:translate(-50%,-100%) scale(0);transform-origin:50% 100%;transition:transform .16s;pointer-events:none}
+.boc::after{content:"";position:absolute;left:50%;bottom:-11px;border:12px solid transparent;border-bottom:0;border-top-color:#fffaf0;transform:translateX(-50%)}
+.boc.ve{transform:translate(-50%,-100%);transition:transform .45s var(--bota)}
+.pie{position:absolute;z-index:1;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom,0px));display:grid;justify-items:center;gap:10px;color:#fff3d2;text-shadow:0 1px 8px #5a2200;pointer-events:none}.pie button{pointer-events:auto;min-width:200px;text-shadow:none}
+.en-piscina .cielo,.en-piscina main,.en-piscina footer,.en-piscina .tabs,.en-piscina .mini{display:none}
+.premio{width:100%;display:flex;gap:16px;align-items:center;text-align:left;padding:18px;border-radius:14px;color:#d8f3ef;background:linear-gradient(160deg,#0f4a52,#0b2b33);box-shadow:inset 0 1px 0 #8fe0d855}.premio svg{flex:none;width:38px;height:38px;fill:none;stroke:#8fe0d8;stroke-width:1.5;stroke-linecap:round}.premio b{display:block;font:600 19px/1.25 var(--tit)}.premio small{display:block;margin-top:3px;font:500 18px/1.25 var(--txt);color:#a9cfcb}
+.premio.abierta{background:var(--metal);color:#2a1a08}.premio.abierta svg{stroke:#2a1a08}.premio.abierta small{color:#4a3010}
 #fiesta{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 
 @media(min-width:860px){

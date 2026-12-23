@@ -27,3 +27,13 @@ export function persona() { if (lista()) [0, 4, 7, 12].forEach((s, i) => campana
 export function mes() { if (lista()) [0, 7, 12, 16, 19, 24].forEach((s, i) => campana(hz(s - 5), .1 + i * .13, 2.4, .8)); }
 export function final() { if (lista()) [-12, 0, 4, 7, 12, 7, 12, 16, 19, 24, 28, 31].forEach((s, i) => campana(hz(s - 5), .1 + i * .17, 3, .75)); }
 export function gasto() { if (lista()) { campana(hz(-5), 0, .35, .35); campana(hz(-12), .05, .4, .3); } }
+/** Rumor de agua mientras dure la piscina; devuelve cómo pararlo. */
+export function agua() {
+  if (!lista()) return () => {};
+  const n = ctx.sampleRate * 3, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let v = 0; for (let i = 0; i < n; i++) { v = v * .96 + (Math.random() * 2 - 1) * .3; d[i] = v; } for (let i = 0; i < 4000; i++) { d[i] *= i / 4000; d[n - 1 - i] *= i / 4000; }
+  const o = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain(); o.buffer = b; o.loop = true; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = .5; l.frequency.value = .35; lg.gain.value = 260; l.connect(lg); lg.connect(f.frequency);
+  g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(.5, ctx.currentTime + 2); o.connect(f); f.connect(g); g.connect(salida); o.start(); l.start();
+  return () => { g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, .2); o.stop(ctx.currentTime + 1); l.stop(ctx.currentTime + 1); };
+}
+export function voz(txt) { try { const s = window.speechSynthesis; if (!activo || !s) return; s.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'es-ES'; u.voice = s.getVoices().find(v => v.lang === 'es-ES') || s.getVoices().find(v => v.lang.startsWith('es')) || null; u.pitch = .55; u.rate = .95; s.speak(u); } catch { /* sin voz, queda el bocadillo */ } }
+export function callar() { try { window.speechSynthesis?.cancel(); } catch { /* da igual */ } }
