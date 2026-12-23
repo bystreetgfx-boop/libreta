@@ -26,3 +26,4 @@ export function moneda(i) { if (lista()) campana(hz(24 + i % 3 * 3), 0, .22, .16
 export function persona() { if (lista()) [0, 4, 7, 12].forEach((s, i) => campana(hz(s), .12 + i * .11, 1.6, .8)); }
 export function mes() { if (lista()) [0, 7, 12, 16, 19, 24].forEach((s, i) => campana(hz(s - 5), .1 + i * .13, 2.4, .8)); }
 export function final() { if (lista()) [-12, 0, 4, 7, 12, 7, 12, 16, 19, 24, 28, 31].forEach((s, i) => campana(hz(s - 5), .1 + i * .17, 3, .75)); }
+export function gasto() { if (lista()) { campana(hz(-5), 0, .35, .35); campana(hz(-12), .05, .4, .3); } }

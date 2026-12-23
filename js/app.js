@@ -3,6 +3,7 @@ import { abrirLibreta, abrirDemo, nuevaClave } from './datos.js';
 import { crearEscena } from './escena.js';
 import { crearFiesta } from './fiesta.js';
 import * as Son from './sonido.js';
+import { crearBanca } from './banca-ui.js';
 
 const $ = id => document.getElementById(id), { eur, clave, cent } = P;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -10,7 +11,9 @@ const cap = s => s[0].toUpperCase() + s.slice(1);
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const escena = crearEscena($('escena'), { quieto }), fiesta = crearFiesta($('fiesta'));
 
-let L = { deudas: [], pagos: {}, ajustes: null }, R = null, nube = null, claveActual = null, esDemo = false;
+let L = { deudas: [], pagos: {}, ajustes: null }, R = null, V = {}, nube = null, claveActual = null;
+const muestra = /^#muestra/.test(location.hash), esDemo = muestra || location.hash === '#demo';   // la muestra es para enseñar: nunca mira si hay una libreta guardada
+const pablo = muestra ? '' : ', Pablo';
 let firma = '', enCeremonia = false, mesVisto = null;
 
 /* ───────── pintar ───────── */
@@ -27,12 +30,12 @@ function pintarEstructura() {
 
 function pintar(antes) {
   R = P.resumir(L);
-  $('estado').hidden = !!L.deudas.length; if (!L.deudas.length) decir('Aún no hay deudas. Añade la primera en «Por persona».');
-  $('app').hidden = $('cifra').hidden = false; $('llave').hidden = true;
-  const f = JSON.stringify([L.deudas, L.ajustes]), nuevo = f !== firma;
+  if (!$('estado').classList.contains('fijo')) $('estado').hidden = true; $('sinDeudas').hidden = !!L.deudas.length;
+  $('app').hidden = $('cifra').hidden = $('barraTabs').hidden = false; $('llave').hidden = true;
+  const f = JSON.stringify([L.deudas, L.ajustes, eur(1)]), nuevo = f !== firma;
   if (nuevo) { firma = f; pintarEstructura(); }
 
-  $('libre').textContent = R.resta && R.fin ? `Serás libre el ${P.fTxt(R.fin)}` : R.total ? 'Eres libre, Pablo' : '';
+  $('libre').textContent = R.resta && R.fin ? `Serás libre el ${P.fTxt(R.fin)}` : R.total ? `Eres libre${pablo}` : '';
 
   // estado de cada pieza (las transiciones de CSS hacen el resto)
   for (const el of document.querySelectorAll('.lin')) {
@@ -86,20 +89,22 @@ function contar(hasta, ms = 900) {
 function decir(t, mal = false) { const e = $('estado'); e.hidden = false; e.textContent = t; e.classList.toggle('mal', mal); }
 
 /* ───────── pagar ───────── */
-const FRASES = ['Bien hecho, Pablo', 'Uno menos, Pablo', 'Así se hace, Pablo', 'Palabra cumplida', 'Grande, Pablo', 'Yo trabajo, yo consigo', 'Un paso más cerca', 'Eso es, Pablo', 'Pesa menos, ¿verdad?', 'Vas en serio, Pablo'];
+const FRASES = [`Bien hecho${pablo}`, `Uno menos${pablo}`, `Así se hace${pablo}`, 'Palabra cumplida', `Grande${pablo}`, 'Yo trabajo, yo consigo', 'Un paso más cerca', `Eso es${pablo}`, 'Pesa menos, ¿verdad?', `Vas en serio${pablo}`];
 let bolsa = [];
 const frase = () => { if (!bolsa.length) bolsa = FRASES.slice(1).sort(() => Math.random() - .5); return bolsa.pop(); };
 let primera = true, ultimaK = '', ultimaT = 0;
 
 const destino = () => { const b = ($('mini').classList.contains('ve') ? $('miniN') : $('barra')).getBoundingClientRect(), m = $('mini').classList.contains('ve'); return { x: m ? b.left + b.width / 2 : b.left + Math.max(b.width * R.parte, 6), y: b.top + b.height / 2 }; };
 
+/** el pago tal como está guardado, con su cuenta, para poder devolverlo */
+const crudo = k => structuredClone(V.pagos?.[k] ?? { pagado: true });
 function alternarPago(k, origen) {
   const [, id, mes] = k.match(/^(.*)--(\d+)$/), d = L.deudas.find(x => x.id === id); if (!d || enCeremonia) return;
   const importe = d.cuotas[mes - 1], previo = L.pagos[k];
   if (k === ultimaK && Date.now() - ultimaT < 600) return;       // doble toque sin querer
   ultimaK = k; ultimaT = Date.now();
   if (previo) {
-    const valor = typeof previo === 'string' ? { pagado: true, fecha: previo } : { pagado: true };
+    const valor = crudo(k);
     nube.escribir({ ['pagos/' + k]: null }); navigator.vibrate?.(8);
     placa(`${d.nombre} vuelve a estar pendiente`, `${eur(importe)}. Te quedan ${eur(R.resta)}`, () => nube.escribir({ ['pagos/' + k]: valor }), true);
     return;
@@ -114,7 +119,7 @@ function alternarPago(k, origen) {
   const deshacer = () => nube.escribir({ ['pagos/' + k]: null });
 
   esperaMonedas = !quieto;
-  nube.escribir({ ['pagos/' + k]: { pagado: true, fecha: P.fechaLocal() } });
+  nube.escribir({ ['pagos/' + k]: { pagado: true, fecha: P.fechaLocal(), creado: Date.now(), ...(banca.cuentaPagos() && { cuenta: banca.cuentaPagos() }) } });
   document.querySelectorAll('.lin').forEach(el => { if (el.dataset.k === k) el.classList.add('recien'); });
   navigator.vibrate?.(gorda ? [20, 40, 30, 40, 60] : [14, 30, 22]);
   Son.pago(); escena.pulso(1); tres?.pago(gorda);
@@ -130,9 +135,9 @@ function alternarPago(k, origen) {
   if (!gorda) { placa(primera ? FRASES[0] : frase(), `${eur(importe)} menos a ${d.nombre}. Te quedan ${eur(resta)}`, deshacer); primera = false; return; }
 
   const total = P.resumir(L).personas.find(p => p.id === id).total;
-  const c = cierraTodo ? { tipo: 'final', n: '0' + '\u00a0€', t: 'Eres libre, Pablo', p: `${eur(R.total)} pagados con tu trabajo. Gracias, Dios, por tanto.`, b: 'Disfrútalo' }
-    : cierraMes ? { tipo: 'mes', n: eur(mesA.suma), t: `${cap(nomMes(mesA))}, cumplido`, p: `Bien hecho, Pablo.${cierraPer ? ` Y ${d.nombre}, saldado.` : ''} Te quedan ${eur(resta)}.`, b: 'Seguir' }
-    : { tipo: 'persona', n: eur(total), t: `${d.nombre}, saldado`, p: `Una deuda menos para siempre. Bien hecho, Pablo. Te quedan ${eur(resta)}.`, b: 'Seguir' };
+  const c = cierraTodo ? { tipo: 'final', n: '0' + '\u00a0€', t: `Eres libre${pablo}`, p: `${eur(R.total)} pagados con tu trabajo.${muestra ? '' : ' Gracias, Dios, por tanto.'}`, b: 'Disfrútalo' }
+    : cierraMes ? { tipo: 'mes', n: eur(mesA.suma), t: `${cap(nomMes(mesA))}, cumplido`, p: `Bien hecho${pablo}.${cierraPer ? ` Y ${d.nombre}, saldado.` : ''} Te quedan ${eur(resta)}.`, b: 'Seguir' }
+    : { tipo: 'persona', n: eur(total), t: `${d.nombre}, saldado`, p: `Una deuda menos para siempre. Bien hecho${pablo}. Te quedan ${eur(resta)}.`, b: 'Seguir' };
   setTimeout(() => ceremonia(c, deshacer), quieto ? 0 : 1150);
 }
 
@@ -157,18 +162,18 @@ function laurel() {
 }
 function ceremonia(c, deshacer) {
   $('cerN').textContent = c.n; $('cerT').textContent = c.t; $('cerP').textContent = c.p; $('cerOk').textContent = c.b; $('laurel').innerHTML = laurel();
-  $('ceremonia').hidden = false; tres?.medalla(c.n); $('placa').classList.remove('ve');
-  for (const x of document.querySelectorAll('header.cielo,main,footer')) x.inert = true;
+  enCeremonia = true; $('ceremonia').hidden = false; tres?.medalla(c.n); $('placa').classList.remove('ve');
+  for (const x of document.querySelectorAll('header.cielo,main,footer,#barraTabs')) x.inert = true;
   document.documentElement.style.overflow = 'hidden'; $('cerOk').focus({ preventScroll: true });
   const X = innerWidth / 2, Y = innerHeight * .36;
   if (!quieto) setTimeout(() => { if ($('ceremonia').hidden) return; fiesta.chispas(X, Y, c.tipo === 'persona' ? 90 : 140, 1.7); if (c.tipo !== 'persona') fiesta.lluvia(c.tipo === 'final' ? 7 : 2.2); if (c.tipo === 'final') fiesta.fuegos(8); }, 320);
   ({ persona: Son.persona, mes: Son.mes, final: Son.final })[c.tipo]();
   cierra = () => {
     cierra = null; tres?.recoger(); $('ceremonia').hidden = true; enCeremonia = false; document.documentElement.style.overflow = '';
-    for (const x of document.querySelectorAll('header.cielo,main,footer')) x.inert = false;
-    pintar(); if (c.tipo === 'mes' && R.proximo) { irAMes(R.proximo.mes); $('pista').scrollIntoView({ block: 'start', behavior: quieto ? 'instant' : 'smooth' }); }
+    for (const x of document.querySelectorAll('header.cielo,main,footer,#barraTabs')) x.inert = false;
+    pintar(); if (c.tipo === 'mes' && !c.banca && R.proximo) { irAMes(R.proximo.mes); $('pista').scrollIntoView({ block: 'start', behavior: quieto ? 'instant' : 'smooth' }); }
     if (c.tipo === 'final') scrollTo({ top: 0, behavior: 'smooth' });
-    placa('Guardado', `Te quedan ${eur(R.resta)}`, deshacer, true);
+    if (!c.banca) placa('Guardado', `Te quedan ${eur(R.resta)}`, deshacer, true);
   };
 }
 $('cerOk').onclick = () => cierra?.();
@@ -193,7 +198,7 @@ $('pista').addEventListener('scroll', () => {
   const visto = p.scrollLeft < 4 ? ms[0] : tope && ms.length ? ms[ms.length - 1] : ms.reduce((a, b) => Math.abs(b.offsetLeft - x0 - p.scrollLeft) < Math.abs(a.offsetLeft - x0 - p.scrollLeft) ? b : a, ms[0]);
   if (visto && +visto.dataset.mes !== mesVisto) marcarMes(+visto.dataset.mes);
 }, { passive: true });
-new IntersectionObserver(([e]) => $('mini').classList.toggle('ve', !e.isIntersecting && !$('app').hidden)).observe($('barra'));
+new IntersectionObserver(([e]) => $('mini').classList.toggle('ve', !e.isIntersecting && !$('app').hidden && document.body.dataset.vista === 'deudas')).observe($('barra'));
 
 /* ───────── tocar filas ───────── */
 document.querySelector('main').addEventListener('click', e => {
@@ -225,7 +230,7 @@ conBoton('impOk', () => {
   if (!(v >= 0)) return falla('impE', 'Escribe un número, por ejemplo 97,50.', $('impV'));
   const c = d.cuotas.slice(), antes = c[impK[1] - 1]; if (cent(v) === cent(antes)) return; c[impK[1] - 1] = v;
   if (!P.recortar(c).length) return falla('impE', 'Es su única cuota. Para quitarla, borra la deuda en «Por persona».', $('impV'));
-  const vuelta = { [`deudas/${d.id}/cuotas`]: d.cuotas.slice() }, kp = clave(d.id, impK[1]), pago = L.pagos[kp]; if (!v && pago) vuelta['pagos/' + kp] = { pagado: true, ...(typeof pago === 'string' && { fecha: pago }) };
+  const vuelta = { [`deudas/${d.id}/cuotas`]: d.cuotas.slice() }, kp = clave(d.id, impK[1]), pago = L.pagos[kp]; if (!v && pago) vuelta['pagos/' + kp] = crudo(kp);
   nube.escribir(updCuotas(d, c)); placa('Importe cambiado', `${d.nombre}: de ${eur(antes)} a ${eur(v)}`, () => nube.escribir(vuelta), true);
 });
 
@@ -234,13 +239,17 @@ const etiqueta = i => { const f = P.fechaMes(L.ajustes, i + 1); return f ? `${ca
 const casilla = (c, i) => { const p = deuId && L.pagos[clave(deuId, i + 1)]; return `<label class="${p ? 'pagada' : ''}">${etiqueta(i)}<input type="text" inputmode="decimal" autocomplete="off"${p ? ' aria-description="Pagado"' : ''} value="${c ? String(c).replace('.', ',') : ''}" placeholder="0"></label>`; };
 function dlgDeuda(id = null) {
   const d = L.deudas.find(x => x.id === id); deuId = d?.id ?? null; deuSeguro = false; limpia('deuE');
-  $('deuT').textContent = d ? d.nombre : 'Añadir una deuda'; $('deuN').value = d?.nombre ?? ''; $('deuB').hidden = !d; $('deuB').textContent = 'Borrar deuda';
+  $('deuT').textContent = d ? d.nombre : 'Añadir una deuda'; $('deuN').value = d?.nombre ?? ''; $('deuTot').hidden = !!d; $('deuX').value = ''; $('deuB').hidden = !d; $('deuB').textContent = 'Borrar deuda';
   $('deuC').innerHTML = (d?.cuotas.length ? d.cuotas : [0, 0, 0]).map(casilla).join(''); sumaDeuda();
   $('dlgDeuda').showModal(); $('dlgDeuda').scrollTop = 0; if (d) $('deuT').focus(); else $('deuN').focus();
 }
 const leerCuotas = () => [...$('deuC').querySelectorAll('input')].map(i => i.value.trim() ? P.leerImporte(i.value) : 0);
 const sumaDeuda = () => { const c = leerCuotas(); $('deuS').textContent = c.some(Number.isNaN) ? '' : `En total, ${eur(c.reduce((s, x) => s + cent(x), 0) / 100)}`; };
 $('deuC').addEventListener('input', sumaDeuda);
+$('deuR').onclick = () => {
+  limpia('deuE'); const t = P.leerImporte($('deuX').value); if (!(t > 0)) return falla('deuE', 'Escribe cuánto debes en total, por ejemplo 600.', $('deuX'));
+  const r = banca.reparteNueva(t); if (r.aviso) return falla('deuE', r.aviso); $('deuC').innerHTML = r.cuotas.map(casilla).join(''); sumaDeuda();
+};
 $('deuMas').onclick = () => { const n = $('deuC').children.length; $('deuC').insertAdjacentHTML('beforeend', casilla(0, n)); $('deuC').lastChild.querySelector('input').focus(); };
 conBoton('deuOk', () => {
   limpia('deuE'); const nombre = $('deuN').value.trim(), c = leerCuotas(), mala = c.findIndex(Number.isNaN);
@@ -256,7 +265,7 @@ $('deuB').onclick = () => {
   const d = L.deudas.find(x => x.id === deuId); if (!d) return;
   if (!deuSeguro) { deuSeguro = true; $('deuB').textContent = '¿Seguro? Borrar'; return; }
   const u = { ['deudas/' + d.id]: null }, v = { ['deudas/' + d.id]: { nombre: d.nombre, orden: d.orden, cuotas: d.cuotas } };
-  for (const [k, p] of Object.entries(L.pagos)) if (k.replace(/--\d+$/, '') === d.id) { u['pagos/' + k] = null; v['pagos/' + k] = { pagado: true, ...(typeof p === 'string' && { fecha: p }) }; }
+  for (const k of Object.keys(L.pagos)) if (k.replace(/--\d+$/, '') === d.id) { u['pagos/' + k] = null; v['pagos/' + k] = crudo(k); }
   nube.escribir(u); $('dlgDeuda').close(); placa('Deuda borrada', d.nombre, () => nube.escribir(v), true);
 };
 
@@ -305,26 +314,53 @@ $('ics').onclick = () => {
   placa('Calendario listo', 'Abre el archivo para añadir los avisos', null, true);
 };
 $('copiar').onclick = async () => {
+  if (esDemo) return placa('Esto es una demostración', 'Tu enlace está en tu libreta', null, true);
   const u = location.origin + location.pathname + '#k=' + claveActual;
-  if (esDemo) return placa('Esto es la demostración', 'El enlace está en tu libreta', null, true);
   try { await navigator.clipboard.writeText(u); placa('Enlace copiado', 'Mándatelo a ti mismo y guárdalo', null, true); } catch { prompt('Copia tu enlace:', u); }
 };
 const verSonido = () => { $('sonido').setAttribute('aria-pressed', Son.activo); $('sonidoT').textContent = Son.activo ? 'Activado. Toca para silenciar' : 'Silenciado. Toca para activar'; };
 $('sonido').onclick = () => { if (Son.alternar()) Son.pago(); verSonido(); }; verSonido();
-$('demo').onclick = () => { location.hash = esDemo ? guardada() ? 'k=' + guardada() : '' : 'demo'; };
+if ($('demo')) $('demo').onclick = () => { location.hash = esDemo ? guardada() ? 'k=' + guardada() : '' : 'demo'; };
+
+$('vacila')?.addEventListener('click', async () => {
+  const u = new URL('demo/', location.origin + location.pathname).href, d = { title: 'Libreta', text: 'Mira esta app de finanzas', url: u };
+  try { if (navigator.share && matchMedia('(pointer:coarse)').matches) return void await navigator.share(d); await navigator.clipboard.writeText(u); placa('Enlace de muestra copiado', 'Lleva datos inventados, nada tuyo', null, true); } catch (e) { if (e.name !== 'AbortError') prompt('Copia el enlace:', u); }
+});
+
+/* ───────── pestañas ───────── */
+const TIT = { inicio: 'Mi banca', deudas: 'Mis deudas' }, alturas = {};
+function ver(v, sinSubir) {
+  const de = document.body.dataset.vista; if (de) alturas[de] = scrollY; document.body.dataset.vista = v;
+  for (const s of document.querySelectorAll('[data-v]')) s.hidden = !s.dataset.v.split(' ').includes(v);
+  for (const b of $('barraTabs').querySelectorAll('[data-tab]')) b.dataset.tab === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  if (TIT[v]) $('titulo').textContent = TIT[v]; $('mini').classList.remove('ve');
+  if (!sinSubir) scrollTo({ top: de === v ? 0 : alturas[v] || 0, behavior: de === v && !quieto ? 'smooth' : 'instant' });
+  if (R) { banca.entra(v); if (v === 'deudas') { ver3d(); irAMes(mesVisto ?? R.proximo?.mes ?? R.meses[0]?.mes, false); } }
+}
+$('barraTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.tab) ver(b.dataset.tab); else banca.abrirMov(); });
+function celebra(importe, sonar = true) {
+  if (sonar) Son.pago(); escena.pulso(1); tres?.pago(false); navigator.vibrate?.([14, 30, 22]); if (quieto || !(importe > 0)) return;
+  const b = $('barraTabs').querySelector('.mas-b').getBoundingClientRect(), d = () => { const q = banca.destino(); return q.width ? { x: q.left + q.width / 2, y: Math.max(q.top + q.height / 2, 20) } : { x: innerWidth / 2, y: innerHeight * .3 }; };
+  fiesta.chispas(b.left + b.width / 2, b.top, 26); fiesta.monedas(b.left + b.width / 2, b.top, d, Math.min(20, 6 + Math.round(importe / 60)), i => { if (i % 2 === 0) Son.moneda(i); });
+}
+const banca = crearBanca({ escribir: u => nube.escribir(u), placa, ceremonia: c => setTimeout(() => ceremonia(c), quieto ? 0 : 900), celebra, muestra, sonar: s => Son[s]?.(), ver, quieto });
+function discreto(v) { P.ocultar(v); $('placa').classList.remove('ve'); if (!muestra) try { localStorage.setItem('libreta_discreto', v ? 'si' : 'no'); } catch { /* da igual */ } $('ojo').setAttribute('aria-pressed', v); $('ojo').setAttribute('aria-label', v ? 'Mostrar las cifras' : 'Ocultar las cifras'); document.body.classList.toggle('discreto', v); if (R) { pintar(); banca.pintar(V); } }
+$('ojo').onclick = () => discreto($('ojo').getAttribute('aria-pressed') !== 'true');
+if (!muestra) try { if (localStorage.getItem('libreta_discreto') === 'si') discreto(true); } catch { /* da igual */ }
+ver('inicio');
 
 /* ───────── abrir ───────── */
 const guardada = () => { try { return localStorage.getItem('libreta_k'); } catch { return null; } };
 const deEnlace = t => t.match(/(?:^|k=)([A-Za-z0-9]{24,64})(?:$|[^A-Za-z0-9])/)?.[1] ?? null;
 const oyentes = {
-  datos(v) { const p = firma !== ''; L = P.normalizar(v); pintar(p || undefined); },
+  datos(v, deNube) { const p = firma !== ''; V = v || {}; L = P.normalizar(v); pintar(p || undefined); banca.pintar(V, deNube); },
   estado(tipo, x) {
-    const e = $('estado');
+    const e = $('estado'); e.classList.toggle('fijo', tipo === 'error' || tipo === 'pendiente' || (tipo === 'demo' && !muestra));
     if (tipo === 'error') return decir(/permission/i.test(x) ? 'No se pudo guardar o leer: la libreta ha rechazado el acceso. Comprueba que el enlace está entero.' : 'No llego a los datos. Revisa internet y vuelve a abrir la página.', true);
     if (!firma) return tipo === 'sinred' ? lento() : undefined;
-    if (tipo === 'demo') return decir('Demostración con datos inventados. Toca un pago.');
+    if (tipo === 'demo') return muestra ? (e.hidden = true) : decir('Demostración con datos inventados.');
     if (tipo === 'pendiente') return decir(`Sin conexión: ${x === 1 ? 'un cambio se guardará' : x + ' cambios se guardarán'} al volver.`);
-    if (L.deudas.length) e.hidden = true;
+    e.hidden = true;
   },
 };
 let tLento = 0; const lento = () => { clearTimeout(tLento); tLento = setTimeout(() => { if (!firma) decir('Está tardando. Revisa internet; en cuanto vuelva, se abre sola.', true); }, 10000); };
@@ -335,11 +371,11 @@ function abrir(k) {
 }
 $('crear').onclick = () => abrir(nuevaClave());
 $('fCod').onsubmit = e => { e.preventDefault(); const k = deEnlace($('codigo').value.trim()); if (!k) { $('codMsg').textContent = 'Ese enlace no vale. Pégalo entero, con todo lo que va después de #k=.'; return; } abrir(k); };
-addEventListener('hashchange', () => { if (location.hash === '#demo' ? !esDemo : esDemo || deEnlace(location.hash) !== claveActual) location.reload(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && firma && !enCeremonia) pintar(); });   // «faltan N días» al día
+addEventListener('hashchange', () => { if (location.hash === '#demo' || muestra || esDemo || deEnlace(location.hash) !== claveActual) location.reload(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && firma && !enCeremonia) { pintar(); banca.pintar(V); } });   // «faltan N días» al día
 
-esDemo = location.hash === '#demo';
-if (esDemo) { $('demoT').textContent = 'Volver a mi libreta'; $('demoS').textContent = 'Salir de la demostración'; nube = abrirDemo(oyentes); }
+if (muestra) for (const x of document.querySelectorAll('[data-privado]')) x.remove();
+if (esDemo) { if (!muestra) { $('demoT').textContent = 'Volver a mi libreta'; $('demoS').textContent = 'Salir de la demostración'; } nube = abrirDemo(oyentes); }
 else { const k = deEnlace(location.hash) ?? guardada(); if (k) abrir(k); else { $('estado').hidden = true; $('llave').hidden = false; } }
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

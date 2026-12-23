@@ -6,7 +6,10 @@ export const cent = n => Math.round(Number(n) * 100);          // las sumas van 
 export const clave = (id, mes) => `${id}--${mes}`;
 const NBSP = '\u00a0';
 
-export const eur = n => {
+let oculto = false;                                             // modo discreto: ninguna cifra en pantalla
+export const ocultar = v => { oculto = v; };
+export const eur = n => oculto ? '•••' + NBSP + '€' : eurReal(n);
+export const eurReal = n => {
   const c = cent(n);
   return (c / 100).toLocaleString('es-ES', {
     minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2, useGrouping: 'always',
@@ -138,7 +141,7 @@ export function calendario(res, ahora = new Date()) {
     const sig = new Date(m.fecha); sig.setDate(sig.getDate() + 1);
     const pend = m.lineas.filter(l => !l.pago);
     L.push('BEGIN:VEVENT', `UID:libreta-mes-${m.mes}@mis-deudas`, `DTSTAMP:${sello}`, `DTSTART;VALUE=DATE:${dia(m.fecha)}`, `DTEND;VALUE=DATE:${dia(sig)}`,
-      `SUMMARY:${esc('Pagar ' + eur(m.resta))}`, `DESCRIPTION:${esc(pend.map(l => `${l.nombre}: ${eur(l.importe)}`).join('\n'))}`,
+      `SUMMARY:${esc('Pagar ' + eurReal(m.resta))}`, `DESCRIPTION:${esc(pend.map(l => `${l.nombre}: ${eurReal(l.importe)}`).join('\n'))}`,
       'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Mañana toca pagar', 'TRIGGER:-PT12H', 'END:VALARM', 'END:VEVENT');
   }
   L.push('END:VCALENDAR');

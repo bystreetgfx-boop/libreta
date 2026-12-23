@@ -7,9 +7,9 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0d0905">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mis deudas">
+<meta name="apple-mobile-web-app-title" content="Libreta">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Mis deudas</title>
+<title>Libreta</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="img/icono-192.png">
 <link rel="apple-touch-icon" href="img/icono-180.png">
@@ -21,26 +21,34 @@
 <script defer src="firebase/firebase-database-compat.js"></script>
 <script type="module" src="js/app.js"></script>
 </head>
-<body>
+<body data-vista="">
 
 <div id="mini" class="mini" aria-hidden="true"><div><span>Te quedan</span><b id="miniN">0 €</b></div><i id="miniB"></i></div>
 
-<header class="cielo">
+<header class="cielo" data-v="inicio deudas">
   <canvas id="escena" aria-hidden="true"></canvas>
   <div class="velo"></div>
   <div class="cab">
     <svg class="corona" viewBox="0 0 54 40" aria-hidden="true"><path d="M4 34 8 10l10 12L27 4l9 18 10-12 4 24Z" fill="#ffd88a" stroke="#b8862f" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 33h46v5H4z" fill="#e6bf72"/><g fill="#fff3cf"><circle cx="27" cy="4" r="2.5"/><circle cx="8" cy="10" r="2"/><circle cx="46" cy="10" r="2"/></g></svg>
-    <h1>Mis deudas</h1>
+    <h1 id="titulo">Mi banca</h1>
     <p class="lema">Yo creo, yo trabajo, yo consigo</p>
   </div>
-  <div class="cifra" id="cifra" hidden>
+  <button type="button" class="ojo" id="ojo" aria-pressed="false" aria-label="Ocultar las cifras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/><path class="raya" d="m4 20 16-16"/></svg></button>
+  <div class="cifra" data-v="inicio">
+    <p id="bT">&nbsp;</p>
+    <p class="n" id="bN"></p>
+    <div class="bar" id="bBar" aria-hidden="true"><i></i></div>
+    <p id="bS"></p>
+    <p id="bL" class="lema"></p>
+  </div>
+  <div data-v="deudas"><div class="cifra" id="cifra" hidden>
     <p id="quedaT">Te queda por pagar</p>
     <p class="n" id="queda">0 €</p>
     <div class="bar" role="progressbar" aria-label="Pagado" aria-valuemin="0" aria-valuemax="100" id="barra"><i></i></div>
     <p id="pagadoTxt"></p>
     <p id="libre" class="lema"></p>
-  </div>
-  <nav class="templo" id="templo" aria-label="Meses"></nav>
+  </div></div>
+  <nav class="templo" id="templo" data-v="deudas" aria-label="Meses"></nav>
 </header>
 
 <main>
@@ -55,6 +63,51 @@
   </section>
 
   <div id="app" hidden>
+   <div data-v="inicio">
+    <form id="alta" class="alta" hidden novalidate>
+      <h2>¿Cuánto dinero tienes ahora mismo?</h2>
+      <div class="dos igual"><label>En el banco (€)<input id="altB" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></label><label>En efectivo (€)<input id="altE" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></label></div>
+      <p class="err" id="altX" role="alert"></p>
+      <button>Empezar</button>
+    </form>
+    <form id="rapida" class="rapida" data-concuentas hidden novalidate>
+      <input id="rQ" type="text" aria-label="Apunta un gasto o un ingreso con tus palabras" placeholder="12,50 mercadona" autocomplete="off" enterkeyhint="done"><button>Apuntar</button>
+      <p id="rV" role="status"></p>
+    </form>
+    <section data-concuentas hidden aria-labelledby="resT"><h2 id="resT">Por resolver</h2><ul id="res" class="res"></ul></section>
+    <section data-concuentas hidden aria-labelledby="repT"><h2 id="repT"></h2><ul id="rep" class="cats"></ul><button type="button" class="llano" data-nuevo="medida">Calcular lo que puedo pagar</button></section>
+    <section data-concuentas hidden aria-labelledby="cuT"><h2 id="cuT">Cuentas</h2><ul id="cuentas"></ul><button type="button" class="llano" data-nuevo="cuenta">Añadir cuenta</button></section>
+    <section data-concuentas hidden aria-labelledby="mesT"><h2 id="mesT"></h2><dl id="mesF" class="cifras"></dl><p id="mesC" class="nota"></p><ul id="mesB" class="cats"></ul></section>
+    <section data-concuentas hidden aria-labelledby="ulT"><h2 id="ulT">Últimos movimientos</h2><ul id="ult"></ul><button type="button" class="llano" data-ir="mov">Ver todos</button></section>
+    <section><button type="button" class="teaser" id="teaser" data-ir="deudas" hidden><b id="teaB"></b><span id="teaS"></span></button></section>
+    <button type="button" class="llano engrana" data-ir="ajustes">Ajustes, copias y cuentas</button>
+   </div>
+
+   <div data-v="mov" class="vista" hidden>
+    <h2 class="tv">Movimientos</h2>
+    <div id="mBar" class="mbar" role="group" aria-label="Elegir mes"></div>
+    <p class="leyenda"><i class="in"></i>Entra<i class="ga"></i>Sale</p>
+    <section aria-labelledby="mT"><h2 id="mT"></h2><dl id="mF" class="cifras"></dl><ul id="mC" class="cats"></ul></section>
+    <section><input id="mQ" type="search" aria-label="Buscar en todos los movimientos" placeholder="Buscar en todo" autocomplete="off" enterkeyhint="search"><button type="button" class="llano" id="mX" hidden></button><div id="mL" class="lista"></div></section>
+    <button type="button" class="llano" data-nuevo="csv">Traer movimientos del banco</button>
+   </div>
+
+   <div data-v="prev" class="vista" hidden>
+    <h2 class="tv">Previsión</h2>
+    <p id="pSin" class="nota">Dime cuánto dinero tienes en Inicio y aquí verás cómo te irá los próximos tres meses.</p>
+    <div id="pCon">
+     <section aria-label="Saldo previsto"><p id="pD" class="grande" role="status"></p><div id="pR" class="lectura"></div><div id="pC" class="curva" role="slider" tabindex="0" aria-label="Saldo previsto por día" aria-valuemin="0" aria-valuenow="0"></div>
+      <p class="leyenda"><i class="in"></i>Entra dinero<i class="ga"></i>Sale dinero</p>
+      <label class="gd"><span>Si gasto <b id="pGV"></b></span><input id="pG" type="range" min="0" step="1"></label><p id="pM" class="nota"></p></section>
+     <section aria-labelledby="pePT"><h2 id="pePT">¿Me lo puedo permitir?</h2><form id="fPer" class="rapida" novalidate><input id="perV" type="text" inputmode="decimal" aria-label="Cuánto cuesta, en euros" placeholder="Cuánto cuesta" autocomplete="off"><button>Mirar</button><p id="perR" role="status"></p></form></section>
+    </div>
+    <section aria-labelledby="fiT"><h2 id="fiT">Lo que se repite</h2><p id="fijS" class="nota"></p><ul id="fijos"></ul><div class="bots"><button type="button" class="llano" data-nuevo="ingreso">Añadir ingreso fijo</button><button type="button" class="llano" data-nuevo="fijo">Añadir gasto fijo</button></div></section>
+    <section aria-labelledby="prT"><h2 id="prT">Presupuestos del mes</h2><ul id="presu" class="cats"></ul><button type="button" class="llano" data-nuevo="presu">Poner topes</button></section>
+    <section aria-labelledby="meT"><h2 id="meT">Metas</h2><ul id="metas"></ul><button type="button" class="llano" data-nuevo="meta">Añadir meta</button></section>
+   </div>
+
+   <div data-v="deudas" hidden>
+    <p id="sinDeudas" class="nota" hidden>No hay deudas apuntadas. Si tienes alguna, añádela aquí y te digo cómo pagarla.</p>
     <section class="mesames" aria-label="Pagos de cada mes">
       <div class="pista" id="pista" tabindex="-1"></div>
     </section>
@@ -66,19 +119,43 @@
     </section>
 
     <section class="ajustes" aria-labelledby="ajT">
-      <h2 id="ajT">Ajustes</h2>
+      <h2 id="ajT">Tu plan de deudas</h2>
       <ul>
+        <li><button type="button" data-nuevo="medida"><b>Calcular lo que puedo pagar</b><span>Reparte las cuotas según lo que te entra y lo que necesitas para vivir</span></button></li>
         <li><button type="button" data-abre="plan"><b>Este mes cobro menos</b><span>Reparte lo que no puedas pagar entre los meses siguientes</span></button></li>
         <li><button type="button" data-abre="fechas"><b>Cambiar fechas</b><span id="ajF"></span></button></li>
         <li><button type="button" id="ics"><b>Añadir al calendario</b><span>Un aviso el día antes de cada pago</span></button></li>
-        <li><button type="button" id="copiar"><b>Copiar tu enlace</b><span>Abre esta libreta en otro móvil. Quien lo tenga puede verla y cambiarla</span></button></li>
-        <li><button type="button" id="sonido" aria-pressed="true"><b>Sonido</b><span id="sonidoT"></span></button></li>
-        <li><button type="button" id="demo"><b id="demoT">Probar las celebraciones</b><span id="demoS">Una libreta inventada para trastear sin tocar la tuya</span></button></li>
       </ul>
     </section>
+   </div>
+
+   <div data-v="ajustes" class="vista" hidden>
+    <h2 class="tv">Ajustes</h2>
+    <section class="ajustes">
+      <ul>
+        <li data-privado><button type="button" id="vacila"><b>Enseñar la app</b><span>Un enlace para enseñarla a quien quieras, con datos inventados. No lleva nada tuyo</span></button></li>
+        <li><button type="button" data-nuevo="csv"><b>Traer movimientos del banco</b><span>Desde el CSV que te descargas en su web. No repite los que ya tienes</span></button></li>
+        <li><button type="button" id="expo"><b>Llevar a Excel</b><span>Todos tus movimientos en un archivo</span></button></li>
+        <li><button type="button" id="copia"><b>Guardar una copia</b><span>Toda la libreta en un archivo, por si acaso</span></button></li>
+        <li data-privado><label class="fich"><b>Recuperar una copia</b><span>Sustituye lo que hay por lo del archivo</span><input type="file" id="resta" accept=".json,application/json"></label></li>
+        <li id="cPagosL"><label><b>Las deudas se pagan desde</b><select id="cPagos"></select></label></li>
+        <li data-privado><button type="button" id="copiar"><b>Copiar tu enlace</b><span>Abre esta libreta en otro móvil. Quien lo tenga puede verla y cambiarla</span></button></li>
+        <li><button type="button" id="sonido" aria-pressed="true"><b>Sonido</b><span id="sonidoT"></span></button></li>
+        <li data-privado><button type="button" id="demo"><b id="demoT">Probar las celebraciones</b><span id="demoS">Una libreta inventada para trastear sin tocar la tuya</span></button></li>
+      </ul>
+    </section>
+   </div>
   </div>
 </main>
-<footer>Gracias, Dios, por tanto</footer>
+<footer><span data-privado>Gracias, Dios, por tanto</span></footer>
+
+<nav id="barraTabs" class="tabs" aria-label="Secciones" hidden>
+  <button type="button" data-tab="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.500 12 4l9 7.500M6 10v10h12V10"/></svg>Inicio</button>
+  <button type="button" data-tab="mov"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h15l-3.500-3.500M20 17H5l3.500 3.500"/></svg>Movimientos</button>
+  <button type="button" class="mas-b" aria-label="Apuntar un movimiento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button type="button" data-tab="prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5.500-6 4 3.500L21 6M16 6h5v5"/></svg>Previsión</button>
+  <button type="button" data-tab="deudas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.500h16M6 17.500V9M10 17.500V9M14 17.500V9M18 17.500V9M3 8.500 12 3l9 5.500z"/></svg>Deudas</button>
+</nav>
 
 <dialog id="dlgImporte" aria-labelledby="impT"><form method="dialog">
   <h2 tabindex="-1" autofocus id="impT"></h2>
@@ -90,6 +167,7 @@
 <dialog id="dlgDeuda" aria-labelledby="deuT"><form method="dialog">
   <h2 tabindex="-1" autofocus id="deuT"></h2>
   <label>Nombre<input id="deuN" type="text" maxlength="40" autocomplete="off"></label>
+  <div id="deuTot" class="dos"><label>Lo que debo en total (€)<input id="deuX" type="text" inputmode="decimal" autocomplete="off"></label><button type="button" class="llano" id="deuR">Repartir</button></div>
   <fieldset><legend>Cuánto cada mes (€)</legend><div id="deuC" class="cuotas"></div><button type="button" class="llano" id="deuMas">Añadir otro mes</button></fieldset>
   <p class="suma" id="deuS"></p>
   <p class="err" id="deuE" role="alert"></p>
@@ -114,6 +192,92 @@
   <label>Día de cada mes<input id="fecD" type="number" inputmode="numeric" min="1" max="31"></label>
   <p class="suma" id="fecS"></p>
   <div class="acc"><button type="button" class="llano" data-cierra>Cancelar</button><button id="fecOk">Guardar fechas</button></div>
+</form></dialog>
+
+<dialog id="dlgMov" aria-labelledby="movT"><form method="dialog" novalidate>
+  <h2 tabindex="-1" id="movT"></h2>
+  <div class="seg3"><label><input type="radio" name="tipoM" value="g"><span>Gasto</span></label><label><input type="radio" name="tipoM" value="i"><span>Ingreso</span></label><label><input type="radio" name="tipoM" value="t"><span>Traspaso</span></label></div>
+  <label>Importe (€)<input id="movI" class="grandote" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+  <div id="movFr" class="chips"></div>
+  <label id="movNL">Concepto<input id="movN" type="text" maxlength="80" autocomplete="off"></label>
+  <div id="movCats" class="chips" role="radiogroup" aria-label="Categoría"></div>
+  <div class="dos igual"><label>Fecha<input id="movF" type="date"></label><label><span>Cuenta</span><select id="movC"></select></label></div>
+  <label id="movDL">Pasa a<select id="movD"></select></label>
+  <label id="movRL">¿Se repite?<select id="movR"><option value="">No, solo esta vez</option><option value="semana">Cada semana</option><option value="quincena">Cada dos semanas</option><option value="mes">Cada mes</option><option value="trimestre">Cada tres meses</option><option value="ano">Cada año</option></select></label>
+  <p class="err" role="alert"></p>
+  <div class="acc"><button type="button" class="llano peligro" id="movB">Borrar</button><button type="button" class="llano" data-cierra>Cancelar</button><button>Guardar</button></div>
+</form></dialog>
+
+<dialog id="dlgFijo" aria-labelledby="fijT"><form method="dialog" novalidate>
+  <h2 tabindex="-1" id="fijT"></h2>
+  <div class="seg3"><label><input type="radio" name="tipoF" value="g"><span>Gasto</span></label><label><input type="radio" name="tipoF" value="i"><span>Ingreso</span></label></div>
+  <label>Nombre<input id="fijN" type="text" maxlength="60" autocomplete="off"></label>
+  <div class="dos igual"><label>Importe (€)<input id="fijI" type="text" inputmode="decimal" autocomplete="off"></label><label>Cada cuánto<select id="fijC"><option value="semana">Cada semana</option><option value="quincena">Cada dos semanas</option><option value="mes">Cada mes</option><option value="trimestre">Cada tres meses</option><option value="ano">Cada año</option></select></label></div>
+  <label>Próxima vez<input id="fijF" type="date"></label>
+  <div id="fijCats" class="chips" role="radiogroup" aria-label="Categoría"></div>
+  <label id="fijQL">Cuenta<select id="fijQ"></select></label>
+  <label class="inte"><input id="fijA" type="checkbox"><span>Apuntarlo solo cuando llegue el día. Si no, te pregunto</span></label>
+  <p class="err" role="alert"></p>
+  <div class="acc"><button type="button" class="llano peligro" id="fijB">Borrar</button><button type="button" class="llano" data-cierra>Cancelar</button><button>Guardar</button></div>
+</form></dialog>
+
+<dialog id="dlgConf" aria-labelledby="conT"><form method="dialog" novalidate>
+  <h2 tabindex="-1" id="conT"></h2>
+  <div class="dos igual"><label>Importe real (€)<input id="conI" type="text" inputmode="decimal" autocomplete="off"></label><label>Fecha<input id="conF" type="date"></label></div>
+  <p class="err" role="alert"></p><div class="acc"><button type="button" class="llano" data-cierra>Cancelar</button><button>Guardar</button></div>
+</form></dialog>
+
+<dialog id="dlgCuenta" aria-labelledby="ctaT"><form method="dialog" novalidate>
+  <h2 tabindex="-1" id="ctaT"></h2>
+  <label>Nombre<input id="ctaN" type="text" maxlength="30" autocomplete="off"></label>
+  <label>Saldo ahora (€)<input id="ctaS" type="text" autocomplete="off"></label><p id="ctaH" class="nota"></p>
+  <p class="err" role="alert"></p><div class="acc"><button type="button" class="llano peligro" id="ctaB">Borrar cuenta</button><button type="button" class="llano" data-cierra>Cancelar</button><button>Guardar</button></div>
+</form></dialog>
+
+<dialog id="dlgMeta" aria-labelledby="metT"><form method="dialog" novalidate>
+  <h2 tabindex="-1" id="metT"></h2>
+  <label>Para qué<input id="metN" type="text" maxlength="40" autocomplete="off"></label>
+  <div class="dos igual"><label>Cuánto (€)<input id="metO" type="text" inputmode="decimal" autocomplete="off"></label><label>Para cuándo, si quieres<input id="metF" type="date"></label></div>
+  <label id="metIL">Lo que ya tienes aparte (€)<input id="metI" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+  <p class="err" role="alert"></p><div class="acc"><button type="button" class="llano peligro" id="metB">Borrar meta</button><button type="button" class="llano" data-cierra>Cancelar</button><button>Guardar</button></div>
+</form></dialog>
+
+<dialog id="dlgAporta" aria-labelledby="apoT"><form method="dialog" novalidate>
+  <h2 tabindex="-1" id="apoT"></h2>
+  <div class="seg3"><label><input type="radio" name="tipoA" value="mete"><span>Meter</span></label><label><input type="radio" name="tipoA" value="saca"><span>Sacar</span></label></div>
+  <div class="dos igual"><label>Cantidad (€)<input id="apoI" type="text" inputmode="decimal" autocomplete="off"></label><label>Cuenta<select id="apoC"></select></label></div>
+  <p class="err" role="alert"></p><div class="acc"><button type="button" class="llano" data-cierra>Cancelar</button><button>Guardar</button></div>
+</form></dialog>
+
+<dialog id="dlgPresu" aria-labelledby="preT"><form method="dialog" novalidate>
+  <h2 tabindex="-1" id="preT">Topes para cada mes (€)</h2><div id="preL" class="cuotas anchas"></div>
+  <p class="err" role="alert"></p><div class="acc pega"><button type="button" class="llano" data-cierra>Cancelar</button><button>Guardar topes</button></div>
+</form></dialog>
+
+<dialog id="dlgCat" aria-labelledby="catT"><form method="dialog" novalidate>
+  <h2 id="catT">Nueva categoría</h2><label>Nombre<input id="catN" type="text" maxlength="24" autocomplete="off"></label>
+  <p class="err" role="alert"></p><div class="acc"><button type="button" class="llano" data-cierra>Cancelar</button><button>Crear</button></div>
+</form></dialog>
+
+<dialog id="dlgCSV" aria-labelledby="csvT"><form method="dialog" novalidate>
+  <h2 tabindex="-1" autofocus id="csvT">Traer movimientos del banco</h2>
+  <p class="nota">En la web de tu banco busca «Exportar» o «Descargar movimientos» y elige CSV.</p>
+  <label>Archivo CSV<input id="csvF" type="file" accept=".csv,.txt,.tsv,text/csv,text/plain"></label><label>Son de la cuenta<select id="csvC"></select></label>
+  <div id="csvR"></div>
+  <p class="err" role="alert"></p><div class="acc"><button type="button" class="llano" data-cierra>Cancelar</button><button id="csvOk" disabled>Añadir</button></div>
+</form></dialog>
+
+<dialog id="dlgCap" aria-labelledby="capT"><form method="dialog" novalidate>
+  <h2 tabindex="-1" id="capT">Lo que puedes pagar de verdad</h2>
+  <div class="dos igual"><label>Al día, para vivir, sin fijos (€)<input id="capV" type="text" inputmode="decimal" autocomplete="off"></label><label>Siempre guardados, por si acaso (€)<input id="capR" type="text" inputmode="decimal" autocomplete="off"></label></div>
+  <div class="opc"><label><input type="radio" name="tipoK" value="cuotas"><span><b>Respetar mis cuotas</b><small id="capA"></small></span></label><label><input type="radio" name="tipoK" value="antes"><span><b>Acabar cuanto antes</b><small id="capB"></small></span></label></div>
+  <ul id="capL" class="cats"></ul><p id="capS" class="nota" role="status"></p>
+  <p class="err" role="alert"></p><div class="acc pega"><button type="button" class="llano" data-cierra>Cancelar</button><button id="capOk">Aplicar este plan</button></div>
+</form></dialog>
+
+<dialog id="dlgRep" aria-labelledby="drT"><form method="dialog" novalidate>
+  <h2 tabindex="-1" id="drT"></h2><p id="drS" class="nota"></p><ul id="drL" class="cats"></ul><p class="err"></p>
+  <div class="acc"><button type="button" class="llano peligro" id="drD">Deshacer ingreso</button><button type="button" class="llano" id="drM">Guardar en una meta</button><button type="button" class="llano" id="drA"></button><button type="button" data-cierra>Vale</button></div>
 </form></dialog>
 
 <div id="ceremonia" class="ceremonia" role="dialog" aria-modal="true" aria-labelledby="cerT" hidden>

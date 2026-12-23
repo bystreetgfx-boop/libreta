@@ -150,6 +150,7 @@ diffuseColor.rgb=mix(vec3(.27,.20,.145)*(.62+.66*veta),vec3(.98,.64,.25),oro);`)
     const b0 = cielo.getBoundingClientRect(), co = corona.getBoundingClientRect();
     const rc = co.width * .43; if (rc !== medir.rc) { medir.rc = rc; construirCorona(rc); }
     gCor.position.set(co.left + co.width / 2 - b0.left - W / 2, H / 2 - (co.top + co.height / 2 - b0.top), 0);
+    if (!templo.offsetParent) { activa = giro.visible = false; document.documentElement.classList.add('con3d'); return; }   // en Inicio solo se ve la corona
     const cs = [...templo.querySelectorAll('.col')], cabe = cs.length && templo.scrollWidth <= templo.clientWidth + 2;
     activa = !!cabe; document.documentElement.classList.toggle('con3d', activa); giro.visible = activa; if (!activa) { G = null; firma = ''; return; }
     const cj = cs.map(c => c.querySelector('svg').getBoundingClientRect()), paso = cs[0].getBoundingClientRect().width, h = cj[0].height, medio = (cj[0].left + cj[cj.length - 1].right) / 2, f = [cs.length, paso, h].join();
