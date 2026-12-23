@@ -23,11 +23,11 @@ button:active{transform:scale(.97)}
 @media(hover:hover){button:hover{filter:brightness(1.1)}}
 
 /* cielo */
-.cielo{position:relative;isolation:isolate;min-height:max(560px,70svh);display:flex;flex-direction:column;align-items:center;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 22px) var(--lado) 0;background:url(img/atardecer.jpg) 62% 50%/cover}
+.cielo{position:relative;isolation:isolate;min-height:max(600px,72svh);display:flex;flex-direction:column;align-items:center;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 22px) var(--lado) 0;background:url(img/atardecer.jpg) 62% 50%/cover}
 #escena{position:absolute;inset:0;width:100%;height:100%;z-index:-2;opacity:0;transition:opacity .8s}
 #escena.lista{opacity:1}
 .velo{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(90% 34% at 50% 31%,rgba(20,9,2,.62),transparent),linear-gradient(180deg,rgba(13,9,5,.62),rgba(13,9,5,.1) 32%,transparent 58%,rgba(13,9,5,.5) 84%,var(--noche) 100%)}
-.corona{width:42px;height:31px;display:block;margin:0 auto 6px;filter:drop-shadow(0 0 12px rgba(255,216,138,.7))}
+.corona{width:62px;height:44px;display:block;margin:0 auto 6px;filter:drop-shadow(0 0 12px rgba(255,216,138,.7))}
 h1{font:600 20px/1.2 var(--tit);letter-spacing:.14em;color:var(--sol);text-shadow:0 1px 10px #0009}
 .lema{font-style:italic;font-size:19px;text-shadow:0 1px 8px #000c}
 .cifra{margin-top:clamp(8px,2.2svh,30px);width:min(100%,460px);text-shadow:0 1px 10px #000c}
@@ -37,8 +37,18 @@ h1{font:600 20px/1.2 var(--tit);letter-spacing:.14em;color:var(--sol);text-shado
 .bar{height:9px;border-radius:9px;background:rgba(15,8,2,.62);box-shadow:inset 0 0 0 1px rgba(255,216,138,.4);margin:12px auto 8px;overflow:hidden}
 .bar i{display:block;height:100%;min-width:9px;border-radius:9px;width:0;background:linear-gradient(90deg,#c98a2e,#ffe9b4);box-shadow:0 0 14px #ffd88a;transition:width 1.1s var(--sale)}
 
+.tres{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.cielo>.cab,.cielo>.cifra,.cielo>.templo{position:relative;z-index:1}
+.con3d .corona{opacity:0}
+.con3d .templo{touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}.con3d .templo:active{cursor:grabbing}
+.con3d .fronton,.con3d .escalon,.con3d .col svg{visibility:hidden}
+.con3d .col b{margin-top:13px}
+.laurel .tres{inset:13%;width:74%;height:74%}
+.laurel:has(.tres){touch-action:pan-y;cursor:grab}
+.laurel:has(.tres) b{opacity:0;animation:none}
+
 /* cabecera pequeña al bajar */
-.mini{position:fixed;z-index:20;inset:0 0 auto;padding:calc(env(safe-area-inset-top,0px) + 9px) var(--lado) 9px;background:rgba(16,10,5,.95);transform:translateY(-105%);transition:transform .35s var(--sale)}
+.mini{position:fixed;z-index:20;inset:0 0 auto;padding:calc(env(safe-area-inset-top,0px) + 9px) var(--lado) 9px;background:#150d06;box-shadow:0 6px 18px #0009;transform:translateY(-115%);transition:transform .35s var(--sale)}
 .mini.ve{transform:none}
 .mini div{max-width:1040px;margin:auto;display:flex;justify-content:space-between;align-items:baseline;color:var(--arena)}
 .mini b{font:600 21px/1.2 var(--tit);color:var(--sol)}
@@ -111,11 +121,10 @@ section{margin-bottom:60px}
 .per b{font-size:22px;font-weight:600;overflow-wrap:anywhere}
 .per em{font-style:normal;color:var(--arena);white-space:nowrap}
 .per.saldado em{font:600 17px/1.2 var(--tit);color:var(--sol)}
-.segs{grid-column:1/-1;display:flex;gap:4px;height:30px}
-.seg{flex:1 1 0;min-width:9px;container-type:inline-size;border-radius:5px;position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(230,191,114,.34);display:grid;place-items:center;color:var(--arena);font:600 16px/1 var(--txt);white-space:nowrap}
+.segs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}
+.seg{flex:1 0 auto;padding:0 5px;height:30px;border-radius:5px;position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(230,191,114,.34);display:grid;place-items:center;color:var(--arena);font:600 16px/1 var(--txt);white-space:nowrap}
 .seg::before{content:"";position:absolute;inset:0;background:var(--metal);transform:scaleX(0);transform-origin:0 50%;transition:transform .8s var(--sale)}
-.seg span{position:relative;display:none;transition:color .4s}
-@container(min-width:42px){.seg span{display:block}}
+.seg span{position:relative;transition:color .4s}
 .seg.ok{box-shadow:0 0 12px rgba(255,205,110,.35)}
 .seg.ok::before{transform:none}.seg.ok span{color:#2a1a08}
 
@@ -176,7 +185,8 @@ dialog h2:focus{outline:0}
 #fiesta{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 
 @media(min-width:860px){
-  .cielo{min-height:max(620px,82svh)}
+  .cielo{min-height:max(640px,84svh)}
+  .con3d .templo{max-width:720px}
   .cifra .n{font-size:96px}
   .col svg{height:clamp(130px,23svh,210px);width:min(100%,78px)}.escalon{top:clamp(130px,23svh,210px)}.fronton{height:58px}
   .personas ul{display:grid;grid-template-columns:1fr 1fr;column-gap:44px}

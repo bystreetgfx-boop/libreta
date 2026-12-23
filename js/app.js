@@ -22,7 +22,7 @@ const COLUMNA = i => `<svg viewBox="0 0 48 150" preserveAspectRatio="none" aria-
 function pintarEstructura() {
   $('templo').innerHTML = !R.meses.length ? '' : `<div class="tem"><div class="fronton"></div><div class="cols">${R.meses.map((m, i) => `<button type="button" class="col" data-mes="${m.mes}">${COLUMNA(i)}<b>${m.fecha ? P.MESES[m.fecha.getMonth()].slice(0, 3) : m.mes}</b><span>${eur(m.suma).replace(/\s*€/, '')}</span></button>`).join('')}<div class="escalon"></div></div></div>`;
   $('pista').innerHTML = R.meses.map(m => `<article class="mes" data-mes="${m.mes}"><header><h3>${cap(nomMes(m))}${m.fecha && m.fecha.getFullYear() !== R.meses[0].fecha.getFullYear() ? ' ' + m.fecha.getFullYear() : ''}</h3><b class="gr"></b><p></p></header><ul>${m.lineas.map(linea).join('')}</ul></article>`).join('');
-  $('personas').innerHTML = L.deudas.map(d => `<li class="per" data-id="${esc(d.id)}"><button type="button"><b>${esc(d.nombre)}</b><em></em><span class="segs">${d.cuotas.map((c, i) => cent(c) ? `<span class="seg" data-k="${esc(clave(d.id, i + 1))}" style="flex-grow:${c}"><span>${eur(c)}</span></span>` : '').join('')}</span></button></li>`).join('');
+  $('personas').innerHTML = L.deudas.map(d => `<li class="per" data-id="${esc(d.id)}"><button type="button"><b>${esc(d.nombre)}</b><em></em><span class="segs">${d.cuotas.map((c, i) => cent(c) ? `<span class="seg" data-k="${esc(clave(d.id, i + 1))}" style="flex-grow:${c}" title="${eur(c)}"><span>${eur(c).replace(/\s*€/, '')}</span></span>` : '').join('')}</span></button></li>`).join('');
 }
 
 function pintar(antes) {
@@ -58,9 +58,21 @@ function pintar(antes) {
   $('pagadoTxt').textContent = `Pagado ${eur(R.pagado)} de ${eur(R.total)}`;
   $('barra').firstChild.style.width = $('miniB').style.width = R.parte * 100 + '%'; $('barra').setAttribute('aria-valuenow', Math.round(R.parte * 100));
   $('ajF').textContent = L.ajustes ? `Ahora, el día ${L.ajustes.dia} de cada mes` : 'Aún sin fecha';
-  escena.luz(R.parte);
+  escena.luz(R.parte); ver3d();
   if (antes === undefined || !esperaMonedas) contar(R.resta);
 }
+
+/* 3D: se carga cuando ya se ve la página; si el aparato no puede, queda el templo dibujado */
+let tres = null;
+const ver3d = () => tres?.poner(R.meses.map(m => m.pagado / m.suma), R.total > 0 && !R.resta);
+async function cargar3d() {
+  try {
+    const foto = new Image(); foto.src = 'img/atardecer.jpg';
+    const [{ crearTres }] = await Promise.all([import('./tres.js'), foto.decode(), document.fonts.ready]);
+    tres = crearTres({ cielo: document.querySelector('.cielo'), templo: $('templo'), corona: document.querySelector('.corona'), foto, quieto }); if (R) ver3d();
+  } catch (e) { console.info('Sin 3D:', e.message); document.documentElement.classList.remove('con3d'); }
+}
+setTimeout(cargar3d, 250);
 
 /* cifra grande: cuenta hasta el valor nuevo */
 let cifraVista = null, cuenta = 0, esperaMonedas = false;
@@ -105,7 +117,7 @@ function alternarPago(k, origen) {
   nube.escribir({ ['pagos/' + k]: { pagado: true, fecha: P.fechaLocal() } });
   document.querySelectorAll('.lin').forEach(el => { if (el.dataset.k === k) el.classList.add('recien'); });
   navigator.vibrate?.(gorda ? [20, 40, 30, 40, 60] : [14, 30, 22]);
-  Son.pago(); escena.pulso(1);
+  Son.pago(); escena.pulso(1); tres?.pago(gorda);
   const resta = R.resta;
   if (!quieto) {
     fiesta.chispas(x, y, 46);
@@ -145,14 +157,14 @@ function laurel() {
 }
 function ceremonia(c, deshacer) {
   $('cerN').textContent = c.n; $('cerT').textContent = c.t; $('cerP').textContent = c.p; $('cerOk').textContent = c.b; $('laurel').innerHTML = laurel();
-  $('ceremonia').hidden = false; $('placa').classList.remove('ve');
+  $('ceremonia').hidden = false; tres?.medalla(c.n); $('placa').classList.remove('ve');
   for (const x of document.querySelectorAll('header.cielo,main,footer')) x.inert = true;
   document.documentElement.style.overflow = 'hidden'; $('cerOk').focus({ preventScroll: true });
   const X = innerWidth / 2, Y = innerHeight * .36;
   if (!quieto) setTimeout(() => { if ($('ceremonia').hidden) return; fiesta.chispas(X, Y, c.tipo === 'persona' ? 90 : 140, 1.7); if (c.tipo !== 'persona') fiesta.lluvia(c.tipo === 'final' ? 7 : 2.2); if (c.tipo === 'final') fiesta.fuegos(8); }, 320);
   ({ persona: Son.persona, mes: Son.mes, final: Son.final })[c.tipo]();
   cierra = () => {
-    cierra = null; $('ceremonia').hidden = true; enCeremonia = false; document.documentElement.style.overflow = '';
+    cierra = null; tres?.recoger(); $('ceremonia').hidden = true; enCeremonia = false; document.documentElement.style.overflow = '';
     for (const x of document.querySelectorAll('header.cielo,main,footer')) x.inert = false;
     pintar(); if (c.tipo === 'mes' && R.proximo) { irAMes(R.proximo.mes); $('pista').scrollIntoView({ block: 'start', behavior: quieto ? 'instant' : 'smooth' }); }
     if (c.tipo === 'final') scrollTo({ top: 0, behavior: 'smooth' });
