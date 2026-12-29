@@ -221,7 +221,7 @@ for (const b of document.querySelectorAll('[data-remojo]')) b.addEventListener('
 const DICE = ['¡Enhorabuena! ¡Has joseado con éxito!', 'Bien hecho, chaval', 'Lo que pagabas, ahora es tuyo', 'El agua está a 38 grados. Te lo has ganado', '¡Otra! Mira esta'];
 let pisc = null, dice = 0, calla = 0, sinAgua = null, yaVoy = false;
 function bocadillo(t, seg = 0) {
-  const b = $('boc'); clearTimeout(calla); b.classList.remove('ve'); void b.offsetWidth; b.textContent = t; const c = () => { if (!pisc) return; const p = pisc.boca(), an = b.offsetWidth / 2 + 12; b.style.left = Math.max(an, Math.min(innerWidth - an, p.x)) + 'px'; b.style.top = Math.max(b.offsetHeight + 80, p.y) + 'px'; }; c(); b.classList.add('ve');
+  const b = $('boc'); clearTimeout(calla); b.classList.remove('ve'); void b.offsetWidth; b.textContent = t; const c = () => { if (!pisc) return; const p = pisc.boca(), an = b.offsetWidth / 2 + 12; b.style.left = Math.max(an, Math.min(innerWidth - an, p.x)) + 'px'; const bajo = innerHeight > innerWidth; b.classList.toggle('bajo', bajo); b.style.top = (bajo ? Math.min(p.bajo, $('piscX').getBoundingClientRect().top - b.offsetHeight - 12) : Math.max(b.offsetHeight + 80, p.y)) + 'px'; }; c(); b.classList.add('ve');
   clearInterval(bocadillo.i); bocadillo.i = setInterval(c, 60); calla = setTimeout(() => { b.classList.remove('ve'); clearInterval(bocadillo.i); }, seg || 3600 + t.length * 35);
 }
 function habla() {

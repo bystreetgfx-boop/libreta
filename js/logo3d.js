@@ -33,7 +33,7 @@ function puntas(p) {
 }
 
 /** El objeto 3D, para meterlo en cualquier escena. Mide 2 de alto, centrado. */
-export function crearLogo({ ORO0 = 0xffb24a } = {}) {
+export function crearLogo({ claro = false } = {}) {
   const g = new T.Group(), geo = geometria(), u = { p: { value: 0 }, luz: { value: 0 }, t: { value: 0 } };
   const mat = (fantasma) => {
     const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .25, metalness: 0, side: T.DoubleSide, transparent: fantasma, depthWrite: !fantasma });
@@ -43,13 +43,13 @@ export function crearLogo({ ORO0 = 0xffb24a } = {}) {
         .replace('#include <color_fragment>', `#include <color_fragment>
 bool hecho=p>=1.||(p>0.&&vQ<=p);if(${fantasma ? 'hecho' : '!hecho'})discard;
 float cara=smoothstep(.42,.72,abs(vN0.z));float ojo=step(${OJO0.toFixed(3)}+.0015,vQ);cara=max(cara,ojo);
-${fantasma ? 'diffuseColor=vec4(mix(vec3(1.,.72,.34),vec3(1.,.93,.8),cara),mix(.40,.12,cara));' : 'diffuseColor.rgb=mix(vec3(1.,.66,.25),vec3(.50),cara);'}`)
+${fantasma ? (claro ? 'diffuseColor=vec4(vec3(.16,.06,.02),mix(.42,.34,cara));' : 'diffuseColor=vec4(mix(vec3(1.,.72,.34),vec3(1.,.93,.8),cara),mix(.40,.12,cara));') : 'diffuseColor.rgb=mix(vec3(1.,.66,.25),vec3(.50),cara);'}`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.2,.3,cara);')
         .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nmetalnessFactor=${fantasma ? '0.' : '1.-cara'};`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-${fantasma ? 'totalEmissiveRadiance+=vec3(.5,.3,.1);' : `float filo=p<1.?exp(-(p-vQ)*70.):0.;totalEmissiveRadiance+=vec3(1.,.55,.14)*filo*(1.5+.5*sin(t*6.))+vec3(1.,.985,.96)*cara*(.62+.25*vN0.z*vN0.z)+vec3(1.,.8,.5)*luz*(.25+.5*exp(-abs(vP0.y-1.3+mod(t*1.6,3.4)-.4)*5.))+vec3(1.)*ojo*step(1.,p)*(.55+.25*sin(t*2.4));`}`);
+${fantasma ? (claro ? '' : 'totalEmissiveRadiance+=vec3(.5,.3,.1);') : `float filo=p<1.?exp(-(p-vQ)*70.):0.;totalEmissiveRadiance+=vec3(1.,.55,.14)*filo*(1.5+.5*sin(t*6.))+vec3(1.,.985,.96)*cara*(.62+.25*vN0.z*vN0.z)+vec3(1.,.8,.5)*luz*(.25+.5*exp(-abs(vP0.y-1.3+mod(t*1.6,3.4)-.4)*5.))+vec3(1.)*ojo*step(1.,p)*(.55+.25*sin(t*2.4));`}`);
     };
-    m.customProgramCacheKey = () => 'logo' + fantasma; return m;
+    m.customProgramCacheKey = () => 'logo' + fantasma + claro; return m;
   };
   const hecho = new T.Mesh(geo, mat(false)), falta = new T.Mesh(geo, mat(true)); falta.renderOrder = 1; g.add(hecho, falta); hecho.castShadow = true;
   // chispas en la punta que crece

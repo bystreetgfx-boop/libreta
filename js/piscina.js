@@ -106,13 +106,13 @@ for(int i=0;i<${N_ONDAS};i++){vec2 d=p-ondas[i].xy;float l=length(d),e=ondas[i].
   const cola = new T.Group(); cola.position.set(1.12, JY - .1, .72); jac.add(cola); { const c = new T.CatmullRomCurve3([V(0, -.3, 0), V(.06, .15, 0), V(.02, .5, .05), V(-.18, .78, .08)]), g = new T.TubeGeometry(c, 24, .13, 14), p = g.attributes.position; for (let i = 0; i <= 24; i++) { const q = c.getPoint(i / 24), k = 1.15 - i / 24 * .98; for (let j = 0; j <= 14; j++) { const n = i * 15 + j; p.setXYZ(n, q.x + (p.getX(n) - q.x) * k, q.y + (p.getY(n) - q.y) * k, q.z + (p.getZ(n) - q.z) * k); } } g.computeVertexNormals(); pon(g, PIEL, cola); const l = []; for (let i = 0; i < 4; i++) { const q = c.getPoint(.35 + i * .17); l.push(new T.ConeGeometry(.055 - i * .007, .14, 8).rotateZ(-1.3 + i * .28).translate(q.x + .12 - i * .014, q.y + .03, q.z)); } pon(junta(l), OSC, cola); }
 
   /* tu logo, flotando detrás de él: lo que lleves construido; si ya está todo, se arma delante de ti */
-  const lg = crearLogo(), LG = new T.Group(), dir = V(0, 0, 0); LG.add(lg.g); S.add(LG); lg.g.traverse(o => { o.castShadow = false; }); lg.poner(logo >= 1 && !quieto ? 0 : logo, true); let lt = 0;
-  const ponLogo = dt => { lt += dt; lg.mover(dt); const alta = cam.aspect < 1, d = alta ? 13 : 9, tg = Math.tan(cam.fov / 2 * Math.PI / 180), al = alta ? .30 : .44, e = d * tg * al; cam.updateMatrixWorld(); dir.set((alta ? 0 : .46) * d * tg * cam.aspect, (alta ? .47 : .28) * d * tg, -d).applyMatrix4(cam.matrixWorld); LG.position.copy(dir); LG.quaternion.copy(cam.quaternion); LG.scale.setScalar(e); lg.g.rotation.set(Math.sin(lt * .7) * .06, Math.sin(lt * .8) * .45, 0); lg.g.position.y = Math.sin(lt * 1.3) * .03; };
+  const lg = crearLogo({ claro: true }), LG = new T.Group(), dir = V(0, 0, 0); LG.add(lg.g); S.add(LG); lg.g.traverse(o => { o.castShadow = false; }); lg.poner(logo >= 1 && !quieto ? 0 : logo, true); let lt = 0;
+  const ponLogo = dt => { lt += dt; lg.mover(dt); const alta = cam.aspect < 1, d = alta ? 13 : 9, tg = Math.tan(cam.fov / 2 * Math.PI / 180), al = alta ? .25 : .44, e = d * tg * al; cam.updateMatrixWorld(); dir.set((alta ? 0 : .46) * d * tg * cam.aspect, (alta ? .50 : .28) * d * tg, -d).applyMatrix4(cam.matrixWorld); LG.position.copy(dir); LG.quaternion.copy(cam.quaternion); LG.scale.setScalar(e); lg.g.rotation.set(Math.sin(lt * .7) * .06, Math.sin(lt * .8) * .45, 0); lg.g.position.y = Math.sin(lt * 1.3) * .03; };
 
   /* movimiento */
   let t = 0, ult = 0, raf = 0, habla = 0, salto = 0, risa = 0, vuelo = null, enAgua = false, toca = 0, cz = 0, giro = 0, gMeta = 0, vivo = true, lentos = 0, cal = 1, oi = 0, entra = quieto ? 1 : 0;
   const medir = () => { const w = caja.clientWidth, h = caja.clientHeight; if (!w || !h) return; R.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * cal); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
-  function encuadre() { const tg = Math.tan(cam.fov / 2 * Math.PI / 180), alta = cam.aspect < 1, d = Math.max(7.4, 1.95 / (tg * cam.aspect)), e = 1 - Math.pow(1 - entra, 3), D = d + (1 - e) * 9, a = giro; cam.position.set(Math.sin(a) * D, 2.5 + D * (alta ? .36 : .20) + (1 - e) * 4, JZ + Math.cos(a) * D); cam.position.y += foco * .9; cam.lookAt(0, (alta ? 1.75 : 2.05) - foco * .45, JZ - (alta ? 2.6 : 2.2) - foco * 3.4); }
+  function encuadre() { const tg = Math.tan(cam.fov / 2 * Math.PI / 180), alta = cam.aspect < 1, d = Math.max(7.4, 1.95 / (tg * cam.aspect)), e = 1 - Math.pow(1 - entra, 3), D = d + (1 - e) * 9, a = giro; cam.position.set(Math.sin(a) * D, 2.5 + D * (alta ? .36 : .20) + (1 - e) * 4, JZ + Math.cos(a) * D); cam.position.y += foco * .9; cam.lookAt(0, (alta ? 2.5 : 2.05) - foco * .45, JZ - (alta ? 2.6 : 2.2) - foco * 3.4); }
   const mez = (a, b, k) => a + (b - a) * k;
   /* salpicadura */
   const SP = 150, sp = new T.InstancedMesh(new T.SphereGeometry(.07, 7, 5), gotas.material, SP), spd = Array.from({ length: SP }, () => ({ t: 9, p: V(0, 0, 0), v: V(0, 0, 0) })); sp.frustumCulled = false; S.add(sp);
@@ -159,7 +159,7 @@ for(int i=0;i<${N_ONDAS};i++){vec2 d=p-ondas[i].xy;float l=length(d),e=ondas[i].
     hablar(seg) { habla = seg; salto = 1; if (quieto) pinta(0); },
     /** dónde poner el bocadillo, en píxeles */
     zambullir, reir(seg) { risa = seg; if (quieto) pinta(0); },
-    boca() { const p = V(0, 0, 0); rem.tur.getWorldPosition(p); p.y += .95; p.project(cam); return { x: (p.x + 1) / 2 * caja.clientWidth, y: (1 - p.y) / 2 * caja.clientHeight }; },
+    boca() { const p = V(0, 0, 0); rem.tur.getWorldPosition(p); const q = p.clone(); q.y -= 1.8; q.project(cam); p.y += .95; p.project(cam); return { bajo: (1 - q.y) / 2 * caja.clientHeight, x: (p.x + 1) / 2 * caja.clientWidth, y: (1 - p.y) / 2 * caja.clientHeight }; },
     cerrar() { vivo = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', sigue); S.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) m?.dispose?.(); }); R.dispose(); R.forceContextLoss(); cv.remove(); },
     get info() { return { tri: R.info.render.triangles, cal, llamadas: R.info.render.calls }; },
   };
