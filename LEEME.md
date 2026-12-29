@@ -30,3 +30,8 @@ Pruebas: `npm test`. En local: `python3 -m http.server` y abre `localhost:8000/#
 
 Son grabaciones (`voz/*.m4a`) hechas con Supertonic 3, un modelo abierto (licencia OpenRAIL-M), voz masculina M5. Es una voz sintética, no la de una persona real. No cuesta nada ni llama a ningún servicio.
 Si cambias una frase en `js/remojo-dice.js`, hay que grabarla: `npm test` avisa de las que falten.
+
+## El logo
+
+`js/logo.js` tiene el dibujo en trazos y en qué parte de lo pagado aparece cada uno; `js/logo3d.js` lo levanta en 3D. Hay un solo lienzo (`.logo3d`) que se muda al hueco `.insig` de la pantalla abierta. Si no hay 3D, sale el dibujo plano.
+`voz/wow.m4a` (público y aplausos) está hecho con las mismas voces abiertas y palmas sintetizadas.

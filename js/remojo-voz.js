@@ -21,4 +21,4 @@ const EN_ALTO = [
 export function enAlto(txt) { const r = EN_ALTO.find(([x]) => x.test(txt)); if (r) return r[1]; return /[.!?]$/.test(txt) ? txt : txt + '.'; }
 export function huella(t) { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h.toString(36); }
 export const grabacion = txt => `voz/${huella(enAlto(txt))}.m4a`;
-export const RISA = 'voz/risa.m4a';
+export const RISA = 'voz/risa.m4a', WOW = 'voz/wow.m4a';

@@ -45,13 +45,14 @@ export function cinta(url) {
 /** Llamar dentro de un toque: el iPhone solo deja sonar si empieza ahí. */
 export function despierta() { return lista(); }
 /** Dice las grabaciones una detrás de otra. alEmpezar(segundos) avisa cuando de verdad arranca, para mover la boca. */
-export async function voz(urls, alEmpezar) {
+export async function voz(urls, alEmpezar, fondo) {   // fondo: público que arranca un segundo antes y suena por debajo
   callar(); if (!activo) return; canal('playback'); if (!lista()) return; const yo = turno;
   try {
-    const b = await Promise.all(urls.map(cinta)); if (yo !== turno || !activo) return;
+    const b = await Promise.all(urls.map(cinta)), pub = fondo && await cinta(fondo).catch(() => null); if (yo !== turno || !activo) return;
     const g = ctx.createGain(); g.gain.value = 5.6; g.connect(salida); let t = ctx.currentTime + .03; suena = { g, o: [] };
+    if (pub) { const o = ctx.createBufferSource(), v = ctx.createGain(); o.buffer = pub; o.connect(v); v.connect(g); v.gain.setValueAtTime(1, t); v.gain.setTargetAtTime(.42, t + .9, .15); o.start(t); suena.o.push(o); t += 1.15; }
     for (const x of b) { const o = ctx.createBufferSource(); o.buffer = x; o.connect(g); o.start(t); t += x.duration + .12; suena.o.push(o); }
-    suena.o.at(-1).onended = () => { if (yo === turno) { suena = null; canal('auto'); } }; alEmpezar?.(t - ctx.currentTime - .15);
+    (pub && pub.duration > t - ctx.currentTime ? suena.o[0] : suena.o.at(-1)).onended = () => { if (yo === turno) { suena = null; canal('auto'); } }; { const s = b.reduce((a, x) => a + x.duration, 0); if (pub) setTimeout(() => yo === turno && alEmpezar?.(s), 1150); else alEmpezar?.(s); }
   } catch (e) { if (yo === turno) canal('auto'); console.info('Sin voz:', e.message); }
 }
 export function callar() { turno++; if (!suena) return; const { g, o } = suena; suena = null; try { g.gain.setTargetAtTime(0, ctx.currentTime, .03); for (const x of o) x.stop(ctx.currentTime + .15); } catch { /* ya había callado */ } canal('auto'); }

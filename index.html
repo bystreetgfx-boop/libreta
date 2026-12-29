@@ -41,7 +41,7 @@
     <p id="bS"></p>
     <button type="button" id="bL" class="cambia"></button>
   </div>
-  <button type="button" class="mascota" data-v="inicio" data-remojo aria-label="Don Remojo. Tócalo para que te diga algo"><span id="masc"></span><span class="suya" role="status"></span></button>
+  <div class="dupla" data-v="inicio"><button type="button" class="mascota" data-remojo aria-label="Don Remojo. Tócalo para que te diga algo"><span id="masc"></span><span class="suya" role="status"></span></button><div class="suyo"><b class="logoT"></b><button type="button" class="insig"><span class="plano"></span><span class="hueco"></span></button></div></div>
   <div data-v="deudas"><div class="cifra" id="cifra" hidden>
     <p id="quedaT">Te queda por pagar</p>
     <p class="n" id="queda">0 €</p>
@@ -95,7 +95,7 @@
    </div>
 
    <div data-v="mov" class="vista" hidden>
-    <h2 class="tv">Movimientos</h2>
+    <div class="cabv"><div><h2 class="tv">Movimientos</h2><p class="logoT"></p></div><button type="button" class="insig"><span class="plano"></span><span class="hueco"></span></button></div>
     <button type="button" class="charla" data-remojo><img class="cara" alt="Don Remojo" hidden><span class="suya"></span></button>
     <div id="mBar" class="mbar" role="group" aria-label="Elegir mes"></div>
     <p class="leyenda"><i class="in"></i>Entra<i class="ga"></i>Sale</p>
@@ -105,7 +105,7 @@
    </div>
 
    <div data-v="prev" class="vista" hidden>
-    <h2 class="tv">Previsión</h2>
+    <div class="cabv"><div><h2 class="tv">Previsión</h2><p class="logoT"></p></div><button type="button" class="insig"><span class="plano"></span><span class="hueco"></span></button></div>
     <button type="button" class="charla" data-remojo><img class="cara" alt="Don Remojo" hidden><span class="suya"></span></button>
     <p id="pSin" class="nota">Dime cuánto dinero tienes en Inicio y aquí verás cómo te irá los próximos tres meses.</p>
     <div id="pCon">
@@ -119,6 +119,7 @@
    </div>
 
    <div data-v="deudas" hidden>
+    <div class="logro"><div><b class="logoT"></b><small class="logoS"></small></div><button type="button" class="insig"><span class="plano"></span><span class="hueco"></span></button></div>
     <button type="button" class="charla" data-remojo><img class="cara" alt="Don Remojo" hidden><span class="suya"></span></button>
     <section><button type="button" class="premio" id="premio" data-piscina><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16c2 0 2 1.500 4 1.500S8 16 10 16s2 1.500 4 1.500S16 16 18 16s2 1.500 4 1.500M2 20.500c2 0 2 1.500 4 1.500s2-1.500 4-1.500 2 1.500 4 1.500 2-1.500 4-1.500 2 1.500 4 1.500M8 14V5a2.500 2.500 0 0 1 5 0M16 14V5a2.500 2.500 0 0 1 5 0M8 8h8M8 11.500h8"/></svg><span><b id="preB"></b><small id="preS"></small></span></button></section>
     <p id="sinDeudas" class="nota" hidden>No hay deudas apuntadas. Si tienes alguna, añádela y dime en cuántos meses la quieres pagar.</p>
@@ -145,7 +146,7 @@
    </div>
 
    <div data-v="ajustes" class="vista" hidden>
-    <h2 class="tv">Ajustes</h2>
+    <div class="cabv"><div><h2 class="tv">Ajustes</h2><p class="logoT"></p></div><button type="button" class="insig"><span class="plano"></span><span class="hueco"></span></button></div>
     <section class="ajustes">
       <ul>
         <li data-privado><button type="button" id="invita"><b>Invitar a un amigo</b><span>Un enlace para que se cree la suya, vacía. Ni él ve la tuya ni tú la suya en la app</span></button></li>
@@ -323,7 +324,7 @@
 <div id="ceremonia" class="ceremonia" role="dialog" aria-modal="true" aria-labelledby="cerT" hidden>
   <div class="cer">
     <div class="laurel"><svg id="laurel" viewBox="-110 -110 220 220" aria-hidden="true"></svg><b id="cerN"></b></div>
-    <h2 id="cerT"></h2><p id="cerP"></p>
+    <h2 id="cerT"></h2><p id="cerP"></p><button type="button" class="insig"><span class="plano"></span><span class="hueco"></span></button>
     <button type="button" id="cerOk">Seguir</button>
   </div>
 </div>

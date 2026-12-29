@@ -3,7 +3,8 @@ import { abrirLibreta, abrirDemo, nuevaClave } from './datos.js';
 import { crearEscena } from './escena.js';
 import { crearFiesta } from './fiesta.js';
 import * as Son from './sonido.js';
-import { grabacion, RISA } from './remojo-voz.js';
+import { grabacion, RISA, WOW } from './remojo-voz.js';
+import { enPlano } from './logo.js';
 import { alPagar, elegir as eligeFrase, frases } from './remojo-dice.js';
 import { crearBanca } from './banca-ui.js';
 import { cambioDelDia, conDivisa, divisaDe, num, ponMonto } from './divisas.js';
@@ -66,7 +67,7 @@ function pintar(antes) {
   $('barra').firstChild.style.width = $('miniB').style.width = R.parte * 100 + '%'; $('barra').setAttribute('aria-valuenow', Math.round(R.parte * 100));
 $('premio').classList.toggle('abierta', R.total > 0 && !R.resta); $('preB').textContent = !R.total || !R.resta ? 'Ir a la piscina' : `Tu piscina, al ${Math.floor(R.parte * 100)} %`; $('preS').textContent = !R.total ? 'Don Remojo te espera dentro' : R.resta ? `Sube con cada pago. Quedan ${eur(R.resta)} para el chapuzón` : 'Don Remojo ya está en el agua'; $('premio').style.setProperty('--n', (R.total ? R.parte * 100 : 100) + '%'); cara();
   $('ajF').textContent = L.ajustes ? `Ahora, el día ${L.ajustes.dia} de cada mes` : 'Aún sin fecha';
-  escena.luz(R.parte); ver3d();
+  escena.luz(R.parte); ver3d(); verLogo();
   if (antes === undefined || !esperaMonedas) contar(R.resta);
 }
 
@@ -81,6 +82,19 @@ async function cargar3d() {
   } catch (e) { console.info('Sin 3D:', e.message); document.documentElement.classList.remove('con3d'); }
 }
 setTimeout(cargar3d, 250);
+
+/* ───────── tu logo: se construye con lo pagado y va contigo a todas las pantallas ───────── */
+const EXITO = '¡Enhorabuena! ¡Has joseado con éxito!', TITULO = EXITO.replace('! ', '!\n');
+let insignia = null, logoEn = -1;
+const huecos = () => [...document.querySelectorAll('.insig')], huecoLogo = () => huecos().find(e => e.closest('#ceremonia')?.hidden === false) || huecos().find(e => e.offsetParent && !e.closest('#ceremonia'));
+const mudarLogo = () => { const h = huecoLogo(); if (h) insignia?.en(h.querySelector('.hueco')); };
+function verLogo() {
+  const p = R.total ? R.parte : 0, n = Math.min(R.resta ? 99 : 100, Math.floor(p * 100 + 1e-6)), hecho = R.total > 0 && !R.resta; if (p !== logoEn) { for (const h of document.querySelectorAll('.plano')) h.innerHTML = enPlano(p); insignia?.poner(p, logoEn < 0); logoEn = p; }
+  for (const b of document.querySelectorAll('.logoT')) b.textContent = hecho ? EXITO : `Tu logo, al ${n} %`; for (const b of document.querySelectorAll('.logoS')) b.textContent = hecho ? 'Lo has construido tú, pago a pago' : R.total ? 'Cada pago le pone un trozo' : 'Se construye al pagar tus deudas';
+  for (const h of huecos()) h.setAttribute('aria-label', hecho ? `Tu logo, terminado. ${EXITO}` : `Tu logo, construido al ${n} %`); document.body.classList.toggle('joseado', hecho); mudarLogo();
+}
+setTimeout(async () => { try { const foto = new Image(); foto.src = 'img/atardecer.jpg'; const [{ crearInsignia }] = await Promise.all([import('./logo3d.js'), foto.decode()]); insignia = crearInsignia({ foto, quieto }); if (R) { insignia.poner(Math.max(0, logoEn), true); mudarLogo(); } } catch (e) { console.info('Sin logo 3D:', e.message); document.documentElement.classList.remove('con-logo'); } }, 400);
+document.addEventListener('click', e => { if (e.target.closest('.insig')) { insignia?.repite(); Son.persona(); navigator.vibrate?.(18); } });
 
 /* cifra grande: cuenta hasta el valor nuevo */
 let cifraVista = null, cuenta = 0, esperaMonedas = false;
@@ -142,7 +156,7 @@ function alternarPago(k, origen) {
   if (!gorda) { placa(primera ? FRASES()[0] : frase(), `${eur(importe)} menos a ${d.nombre}. Te quedan ${eur(resta)}`, deshacer, false, true); remojoDice(alPagar(R.parte)); primera = false; return; }
 
   const total = P.resumir(L).personas.find(p => p.id === id).total;
-  const c = cierraTodo ? { tipo: 'final', n: eur(0), t: `Eres libre${pablo}`, p: `${eur(R.total)} pagados con tu trabajo.${mia ? ' Gracias, Dios, por tanto.' : ''}`, b: 'A la piscina' }
+  const c = cierraTodo ? { tipo: 'final', n: eur(0), t: TITULO, p: `Eres libre${pablo}. ${eur(R.total)} pagados con tu trabajo.${mia ? ' Gracias, Dios, por tanto.' : ''}`, b: 'A la piscina' }
     : cierraMes ? { tipo: 'mes', n: eur(mesA.suma), t: `${cap(nomMes(mesA))}, cumplido`, p: `Bien hecho${pablo}.${cierraPer ? ` Y ${d.nombre}, saldado.` : ''} Te quedan ${eur(resta)}.`, b: 'Seguir' }
     : { tipo: 'persona', n: eur(total), t: `${d.nombre}, saldado`, p: `Una deuda menos para siempre. Bien hecho${pablo}. Te quedan ${eur(resta)}.`, b: 'Seguir' };
   setTimeout(() => ceremonia(c, deshacer), quieto ? 0 : 1150);
@@ -169,14 +183,14 @@ function laurel() {
 }
 function ceremonia(c, deshacer) {
   $('cerN').textContent = c.n; $('cerT').textContent = c.t; $('cerP').textContent = c.p; $('cerOk').textContent = c.b; $('laurel').innerHTML = laurel();
-  enCeremonia = true; $('ceremonia').hidden = false; tres?.medalla(c.n); $('placa').classList.remove('ve');
+  enCeremonia = true; $('ceremonia').hidden = false; $('ceremonia').classList.toggle('exito', c.tipo === 'final'); $('ceremonia').classList.toggle('sinlogo', !!c.banca); mudarLogo(); tres?.medalla(c.n); if (c.tipo === 'final') setTimeout(() => $('ceremonia').hidden || Son.voz([WOW]), quieto ? 0 : 500); $('placa').classList.remove('ve');
   for (const x of document.querySelectorAll('header.cielo,main,footer,#barraTabs')) x.inert = true;
   document.documentElement.style.overflow = 'hidden'; $('cerOk').focus({ preventScroll: true });
   const X = innerWidth / 2, Y = innerHeight * .36;
   if (!quieto) setTimeout(() => { if ($('ceremonia').hidden) return; fiesta.chispas(X, Y, c.tipo === 'persona' ? 90 : 140, 1.7); if (c.tipo !== 'persona') fiesta.lluvia(c.tipo === 'final' ? 7 : 2.2); if (c.tipo === 'final') fiesta.fuegos(8); }, 320);
   ({ persona: Son.persona, mes: Son.mes, final: Son.final })[c.tipo]();
   cierra = () => {
-    cierra = null; tres?.recoger(); $('ceremonia').hidden = true; enCeremonia = false; document.documentElement.style.overflow = '';
+    cierra = null; Son.callar(); tres?.recoger(); $('ceremonia').hidden = true; mudarLogo(); enCeremonia = false; document.documentElement.style.overflow = '';
     for (const x of document.querySelectorAll('header.cielo,main,footer,#barraTabs')) x.inert = false;
     pintar(); if (c.tipo === 'mes' && !c.banca && R.proximo) { irAMes(R.proximo.mes); $('pista').scrollIntoView({ block: 'start', behavior: quieto ? 'instant' : 'smooth' }); }
     if (c.tipo === 'final') { scrollTo({ top: 0 }); irPiscina(); }
@@ -204,7 +218,7 @@ function remojoDice(txt, conVoz = false) {
 for (const b of document.querySelectorAll('[data-remojo]')) b.addEventListener('click', () => remojoDice(null, true));
 
 /* ───────── su piscina ───────── */
-const DICE = ['Bien hecho, chaval', 'Lo que pagabas, ahora es tuyo', 'El agua está a 38 grados. Te lo has ganado', '¡Otra! Mira esta'];
+const DICE = ['¡Enhorabuena! ¡Has joseado con éxito!', 'Bien hecho, chaval', 'Lo que pagabas, ahora es tuyo', 'El agua está a 38 grados. Te lo has ganado', '¡Otra! Mira esta'];
 let pisc = null, dice = 0, calla = 0, sinAgua = null, yaVoy = false;
 function bocadillo(t, seg = 0) {
   const b = $('boc'); clearTimeout(calla); b.classList.remove('ve'); void b.offsetWidth; b.textContent = t; const c = () => { if (!pisc) return; const p = pisc.boca(), an = b.offsetWidth / 2 + 12; b.style.left = Math.max(an, Math.min(innerWidth - an, p.x)) + 'px'; b.style.top = Math.max(b.offsetHeight + 80, p.y) + 'px'; }; c(); b.classList.add('ve');
@@ -214,15 +228,16 @@ function habla() {
   const llena = !R.resta && R.total > 0, t = llena ? DICE[dice++ % DICE.length] : eligeFrase(frases(situacion()), vistas); vistas = [t, ...vistas].slice(0, 6); bocadillo(t); pisc.hablar(.7 + t.length * .055); Son.voz([grabacion(t)], s => pisc?.hablar(s)); navigator.vibrate?.([14, 30, 22]);
 }
 async function irPiscina() {
-  if (pisc || yaVoy) return; yaVoy = true; const alto = scrollY, llena = R.total > 0 && !R.resta; dice = 0; if (Son.despierta() && llena) Son.cinta(RISA).catch(() => {});         // el iPhone solo deja hablar si empieza en un toque
-  const caja = $('pisc'), relojes = []; caja.hidden = false; document.body.classList.add('en-piscina'); $('piscT').textContent = llena ? `Eres libre${pablo}` : `Piscina al ${Math.floor(R.parte * 100)} %`; $('piscP').textContent = llena ? 'Toca a Don Remojo y se tira otra vez' : 'Cada pago echa agua. Cada sexta parte abre un chorro'; $('piscX').focus({ preventScroll: true });
+  if (pisc || yaVoy) return; yaVoy = true; const alto = scrollY, llena = R.total > 0 && !R.resta; dice = 0; if (Son.despierta() && llena) for (const v of [RISA, WOW, grabacion(EXITO)]) Son.cinta(v).catch(() => {});         // el iPhone solo deja hablar si empieza en un toque
+  const caja = $('pisc'), relojes = []; caja.hidden = false; document.body.classList.add('en-piscina'); caja.classList.toggle('exito', llena); $('piscT').textContent = llena ? TITULO : `Piscina al ${Math.floor(R.parte * 100)} %`; $('piscP').textContent = llena ? `Eres libre${pablo}. Toca a Don Remojo y se tira otra vez` : 'Cada pago echa agua. Cada sexta parte abre un chorro'; $('piscX').focus({ preventScroll: true });
   $('piscX').onclick = () => { relojes.forEach(clearTimeout); clearTimeout(calla); clearInterval(bocadillo.i); Son.callar(); sinAgua?.(); sinAgua = null; pisc?.cerrar(); pisc = null; yaVoy = false; fiesta.parar(); $('boc').classList.remove('ve'); caja.hidden = true; document.body.classList.remove('en-piscina'); scrollTo({ top: alto, behavior: 'instant' }); pintar(); remojoDice(); };
   try {
     const foto = new Image(); foto.src = 'img/atardecer.jpg'; const [{ abrirPiscina }] = await Promise.all([import('./piscina.js'), foto.decode()]); if (caja.hidden) return;
     const reir = () => { Son.chapuzon(); setTimeout(() => { if (!pisc) return; Son.voz([RISA], s => pisc?.hablar(s)); bocadillo('¡JA, JA, JA, JA, JA!', 2600); }, 420); navigator.vibrate?.([30, 60, 20, 60, 20, 60, 20]); if (!quieto) escena.pulso(1); };
-    pisc = abrirPiscina({ caja, foto, quieto, nivel: R.total ? R.parte : 1, alTocarCoco: () => { if (llena && !quieto && dice++ % 2 === 0) pisc.zambullir(); else habla(); }, alReir: reir }); if (R.parte > .15) sinAgua = Son.agua();
-    if (llena && !quieto) { fiesta.fuegos(4); fiesta.lluvia(2); } relojes.push(setTimeout(() => pisc && habla(), quieto ? 100 : 1900)); if (llena && !quieto) relojes.push(setTimeout(() => pisc?.zambullir(), 5600));
-  } catch (e) { console.info('Sin piscina 3D:', e.message); $('piscT').textContent = llena ? `Bien hecho, chaval. Eres libre${pablo}` : 'Este aparato no puede mostrar la piscina'; }
+    pisc = abrirPiscina({ caja, foto, quieto, nivel: R.total ? R.parte : 1, logo: R.total ? R.parte : 0, alTocarCoco: () => { if (llena && !quieto && dice++ % 2 === 0) pisc.zambullir(); else habla(); }, alReir: reir }); if (R.parte > .15) sinAgua = Son.agua();
+    if (llena && !quieto) { fiesta.fuegos(4); fiesta.lluvia(2); } if (llena) relojes.push(setTimeout(() => { if (!pisc) return; dice = 1; pisc.logra(); bocadillo(EXITO, 5200); Son.voz([grabacion(EXITO)], s => pisc?.hablar(s), WOW); navigator.vibrate?.([40, 40, 40, 40, 120]); if (!quieto) { fiesta.fuegos(5); fiesta.chispas(innerWidth / 2, innerHeight * .3, 140, 1.7); } }, quieto ? 100 : 1700));
+    else relojes.push(setTimeout(() => pisc && habla(), quieto ? 100 : 1900)); if (llena && !quieto) relojes.push(setTimeout(() => pisc?.zambullir(), 9000));
+  } catch (e) { console.info('Sin piscina 3D:', e.message); $('piscT').textContent = llena ? TITULO : 'Este aparato no puede mostrar la piscina'; }
 }
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pisc').hidden) $('piscX').click(); });
 for (const b of document.querySelectorAll('[data-piscina]')) b.onclick = () => irPiscina();
@@ -401,7 +416,7 @@ function ver(v, sinSubir) {
   for (const b of $('barraTabs').querySelectorAll('[data-tab]')) b.dataset.tab === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   if (TIT[v]) $('titulo').textContent = TIT[v]; $('mini').classList.remove('ve');
   if (!sinSubir) scrollTo({ top: de === v ? 0 : alturas[v] || 0, behavior: de === v && !quieto ? 'smooth' : 'instant' });
-  if (R) { banca.entra(v); if (v === 'deudas') { ver3d(); irAMes(mesVisto ?? R.proximo?.mes ?? R.meses[0]?.mes, false); } }
+  if (R) { mudarLogo(); banca.entra(v); if (v === 'deudas') { ver3d(); irAMes(mesVisto ?? R.proximo?.mes ?? R.meses[0]?.mes, false); } }
 }
 $('barraTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.tab) ver(b.dataset.tab); else banca.abrirMov(); });
 function celebra(importe, sonar = true) {

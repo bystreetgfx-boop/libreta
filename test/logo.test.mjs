@@ -1,0 +1,3 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { TRAZOS, OJO0, enPlano, tramo } from '../js/logo.js';
+test('el logo se construye entero y sin huecos', () => { let f = 0; for (const [, , a, b, p] of TRAZOS) { assert.ok(a <= f + 1e-9 && b > a && p.length > 1); f = Math.max(f, b); } assert.equal(f, OJO0); assert.equal(tramo(1, OJO0, 1), 1); });
+test('a cero no hay nada hecho y al final están los ojos', () => { const n = p => enPlano(p).split('</g>')[1].match(/<(path|circle)/g)?.length || 0; assert.equal(n(0), 0); assert.ok(n(.5) > 0 && n(.99) > n(.5)); assert.equal(n(1), TRAZOS.length + 2); });

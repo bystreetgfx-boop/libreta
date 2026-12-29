@@ -1,11 +1,12 @@
 // La piscina se llena con cada pago: arriba del todo, chorros, jacuzzi hirviendo y Don Remojo dando volteretas. Todo modelado aquí, sin archivos 3D.
 import * as T from '../lib/three.js';
+import { crearLogo } from './logo3d.js';
 import { crearRemojo, junta, M, torno } from './remojo.js';
 
 const TAU = Math.PI * 2, V = (x, y, z) => new T.Vector3(x, y, z);
 const RUIDO = `float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}`;
-export function abrirPiscina({ caja, foto, quieto, nivel, alTocarCoco, alReir }) {
+export function abrirPiscina({ caja, foto, quieto, nivel, logo = 0, alTocarCoco, alReir }) {
   const R = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }), cv = R.domElement; caja.prepend(cv);
   R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = .60 + .24 * Math.min(1, nivel * 1.4); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
   const S = new T.Scene(), cam = new T.PerspectiveCamera(46, 1, .1, 200); S.fog = new T.Fog(0xd9803a, 26, 95);
@@ -104,6 +105,10 @@ for(int i=0;i<${N_ONDAS};i++){vec2 d=p-ondas[i].xy;float l=length(d),e=ondas[i].
   // punta de la cola, que asoma y chapotea
   const cola = new T.Group(); cola.position.set(1.12, JY - .1, .72); jac.add(cola); { const c = new T.CatmullRomCurve3([V(0, -.3, 0), V(.06, .15, 0), V(.02, .5, .05), V(-.18, .78, .08)]), g = new T.TubeGeometry(c, 24, .13, 14), p = g.attributes.position; for (let i = 0; i <= 24; i++) { const q = c.getPoint(i / 24), k = 1.15 - i / 24 * .98; for (let j = 0; j <= 14; j++) { const n = i * 15 + j; p.setXYZ(n, q.x + (p.getX(n) - q.x) * k, q.y + (p.getY(n) - q.y) * k, q.z + (p.getZ(n) - q.z) * k); } } g.computeVertexNormals(); pon(g, PIEL, cola); const l = []; for (let i = 0; i < 4; i++) { const q = c.getPoint(.35 + i * .17); l.push(new T.ConeGeometry(.055 - i * .007, .14, 8).rotateZ(-1.3 + i * .28).translate(q.x + .12 - i * .014, q.y + .03, q.z)); } pon(junta(l), OSC, cola); }
 
+  /* tu logo, flotando detrás de él: lo que lleves construido; si ya está todo, se arma delante de ti */
+  const lg = crearLogo(), LG = new T.Group(), dir = V(0, 0, 0); LG.add(lg.g); S.add(LG); lg.g.traverse(o => { o.castShadow = false; }); lg.poner(logo >= 1 && !quieto ? 0 : logo, true); let lt = 0;
+  const ponLogo = dt => { lt += dt; lg.mover(dt); const alta = cam.aspect < 1, d = alta ? 13 : 9, tg = Math.tan(cam.fov / 2 * Math.PI / 180), al = alta ? .30 : .44, e = d * tg * al; cam.updateMatrixWorld(); dir.set((alta ? 0 : .46) * d * tg * cam.aspect, (alta ? .47 : .28) * d * tg, -d).applyMatrix4(cam.matrixWorld); LG.position.copy(dir); LG.quaternion.copy(cam.quaternion); LG.scale.setScalar(e); lg.g.rotation.set(Math.sin(lt * .7) * .06, Math.sin(lt * .8) * .45, 0); lg.g.position.y = Math.sin(lt * 1.3) * .03; };
+
   /* movimiento */
   let t = 0, ult = 0, raf = 0, habla = 0, salto = 0, risa = 0, vuelo = null, enAgua = false, toca = 0, cz = 0, giro = 0, gMeta = 0, vivo = true, lentos = 0, cal = 1, oi = 0, entra = quieto ? 1 : 0;
   const medir = () => { const w = caja.clientWidth, h = caja.clientHeight; if (!w || !h) return; R.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * cal); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
@@ -135,7 +140,7 @@ for(int i=0;i<${N_ONDAS};i++){vec2 d=p-ondas[i].xy;float l=length(d),e=ondas[i].
     barco.position.set(Math.sin(t * .13) * 1.35, .02 + Math.sin(t * 1.4) * .03, CZ + .4 + Math.cos(t * .17) * 1.6); barco.rotation.set(Math.sin(t * 1.2) * .06, t * .15, Math.cos(t * 1.1) * .07);
     moverCoco(dt);
     cola.visible = !enAgua && !vuelo; cola.rotation.set(0, 0, Math.sin(t * mez(.7, 3, nivel)) * mez(.05, .22, nivel) - (1 - nivel) * .25); luzJ.intensity = 5 + Math.sin(t * 3) * .5;
-    encuadre(); R.render(S, cam);
+    encuadre(); ponLogo(dt); R.render(S, cam);
   }
   function paso(a) { raf = 0; if (!vivo) return; const dt = Math.min((a - (ult || a - 16)) / 1000, .1); ult = a; if (t > 2 && dt > .042 && dt < .1) lentos++; else if (lentos > 0) lentos -= .5; if (lentos > 30 && cal > .5) { cal *= .78; lentos = 0; medir(); } pinta(Math.min(dt, .05)); if (!document.hidden) raf = requestAnimationFrame(paso); }
   const sigue = () => { ult = 0; if (vivo && !quieto && !raf && !document.hidden) raf = requestAnimationFrame(paso); }; document.addEventListener('visibilitychange', sigue);
@@ -150,6 +155,7 @@ for(int i=0;i<${N_ONDAS};i++){vec2 d=p-ondas[i].xy;float l=length(d),e=ondas[i].
 
   medir(); pinta(quieto ? 3 : 0); sigue();
   return {
+    logra() { lg.poner(1, quieto, 3); if (quieto) pinta(0); },
     hablar(seg) { habla = seg; salto = 1; if (quieto) pinta(0); },
     /** dónde poner el bocadillo, en píxeles */
     zambullir, reir(seg) { risa = seg; if (quieto) pinta(0); },
